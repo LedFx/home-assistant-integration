@@ -1,0 +1,297 @@
+"""A small LedFx: API v2 with its websocket, as far as the integration uses it.
+
+It answers over HTTP, so the tests go through the integration's own client. The
+answers are cut from those of a real LedFx.
+"""
+
+import asyncio
+from ssl import Purpose, create_default_context
+from typing import Any
+
+from aiohttp import WSMsgType, web
+from aiohttp.test_utils import TestServer
+import trustme
+
+LEDFX_ID = "0035f87e-8600-4ce2-ad88-d40bae11df0d"
+SHELF = "vrt_j2ph7ms6q0"
+MATRIX = "vrt_0c3r8t5hzn"
+PARTY = "scn_phmkrkanym"
+TOKEN = "a-token-of-the-app"
+
+Json = dict[str, Any]
+
+
+def _virtual(virtual_id: str, name: str, rows: int = 1) -> Json:
+    return {
+        "id": virtual_id,
+        "name": name,
+        "config": {"name": name, "max_brightness": 1, "rows": rows},
+        "active": False,
+        "effect": None,
+        "last_effect_id": None,
+        "matching_preset_id": None,
+    }
+
+
+def _preset(preset_id: str, name: str, effect_type: str, **config: Any) -> Json:
+    return {
+        "id": preset_id,
+        "name": name,
+        "builtin": True,
+        "effect": {"type": effect_type, "config": config},
+    }
+
+
+class FakeLedFx:
+    """The state of a LedFx, its server, and what it was asked."""
+
+    def __init__(self) -> None:
+        self.system: Json = {
+            "id": LEDFX_ID,
+            "version": "3.0.0",
+            "hosts": ["192.0.2.7"],
+            "url": "http://localhost:8888",
+            "platform": "Linux-6.18-x86_64",
+            "config_error": None,
+            "lights_off": False,
+        }
+        self.virtuals = {
+            SHELF: _virtual(SHELF, "Shelf"),
+            MATRIX: _virtual(MATRIX, "Matrix", rows=16),
+        }
+        self.virtuals[SHELF] |= {
+            "active": True,
+            "effect": {"type": "rainbow", "config": {"speed": 1}},
+            "last_effect_id": "rainbow",
+            "matching_preset_id": "reset",
+        }
+        self.scenes = {PARTY: {"id": PARTY, "name": "Party", "active": False}}
+        self.not_set: list[Json] = []
+        self.effect_types = [
+            {"type": "rainbow", "name": "Rainbow", "uses_rows": False},
+            {"type": "single_color", "name": "Single Color", "uses_rows": False},
+            {"type": "plasma2d", "name": "Plasma2d", "uses_rows": True},
+        ]
+        self.presets = {
+            "rainbow": [
+                _preset("reset", "reset", "rainbow", speed=1),
+                _preset("cascade", "Cascade", "rainbow", speed=3),
+            ],
+            "single_color": [
+                _preset("reset", "reset", "single_color", color="#ff0000")
+            ],
+        }
+        self.colors = [
+            {"id": "col_0000000003", "name": "orange", "value": "#ff7800"},
+        ]
+        self.audio: Json = {
+            "items": [
+                {"id": "inp_f97d96871c", "name": "Microphone"},
+                {"id": "inp_4caf6d9439", "name": "Line in"},
+            ],
+            "chosen_id": None,
+            "active_id": None,
+            "state": "idle",
+        }
+        self.integrations: list[Json] = []
+        self.token: str | None = None
+        self.forbidden: str | None = None  # why nobody gets an answer
+        self.v1_info: Json | None = None  # for a LedFx without v2
+        self.broken = False
+        self.broken_list = "none"
+        self.answer = "ok"
+        self.problem: tuple[int, Json] | None = None  # for each change
+        self.requests: list[tuple[str, str, Json | None]] = []
+        self.sockets: dict[str, web.WebSocketResponse] = {}
+        self.connections = 0
+        # Another path in front of the same LedFx, as with a proxy.
+        self.servers: list[TestServer] = []
+        # Signs its certificate, as somebody's own authority at home does.
+        self.authority = trustme.CA()
+
+    async def serve(self, *, ssl: bool = False) -> TestServer:
+        """Listen on a port of its own, also once more."""
+        app = web.Application(middlewares=[self._guard])
+        app.add_routes(
+            [
+                web.get("/api/v2/websocket", self._websocket),
+                web.route("*", "/api/v2/{path:.*}", self._answer),
+                web.get("/api/info", self._info),
+            ]
+        )
+        context = None
+        if ssl:
+            context = create_default_context(Purpose.CLIENT_AUTH)
+            self.authority.issue_cert("127.0.0.1").configure_cert(context)
+        server = TestServer(app, host="127.0.0.1", scheme="https" if ssl else "http")
+        await server.start_server(ssl=context)
+        self.servers.append(server)
+        return server
+
+    async def stop(self) -> None:
+        """Go away, with every connection."""
+        await self.hang_up()
+        for server in self.servers:
+            await server.close()
+        self.servers.clear()
+
+    async def hang_up(self) -> None:
+        """End the websockets, as before a restart."""
+        await asyncio.gather(
+            *(socket.close(code=1012) for socket in list(self.sockets.values()))
+        )
+
+    async def tell(self, resource: str, thing_id: str | None = None) -> None:
+        """Send a change notice to everybody."""
+        for socket in self.sockets.values():
+            await socket.send_json(
+                {
+                    "type": "changes",
+                    "id": 1,
+                    "changes": [
+                        {"resource": resource, "id": thing_id, "change": "changed"}
+                    ],
+                }
+            )
+
+    def changes(self) -> list[tuple[str, str, Json | None]]:
+        """Return what clients asked for that changes something, once."""
+        asked, self.requests = self.requests, []
+        return asked
+
+    @web.middleware
+    async def _guard(self, request: web.Request, handler: Any) -> web.StreamResponse:
+        if (
+            self.token
+            and request.headers.get("Authorization") != f"Bearer {self.token}"
+        ):
+            return web.Response(status=401)
+        if (
+            self.broken
+            or request.match_info.get("path") == self.broken_list
+            or (self.v1_info and request.path != "/api/info")
+        ):
+            return web.Response(status=404)
+        if self.forbidden:
+            return web.json_response(
+                {"detail": self.forbidden},
+                status=403,
+                content_type="application/problem+json",
+            )
+        response: web.StreamResponse = await handler(request)
+        return response
+
+    async def _info(self, request: web.Request) -> web.Response:
+        return web.json_response(self.v1_info)
+
+    async def _websocket(self, request: web.Request) -> web.WebSocketResponse:
+        socket = web.WebSocketResponse()
+        await socket.prepare(request)
+        self.connections += 1
+        client_id = f"client-{self.connections}"
+        await socket.send_json({"type": "hello", "client_id": client_id})
+        self.sockets[client_id] = socket
+        try:
+            async for message in socket:
+                if message.type is WSMsgType.TEXT:
+                    await socket.send_json(
+                        {"type": self.answer, "id": message.json()["id"]}
+                    )
+        finally:
+            del self.sockets[client_id]
+        return socket
+
+    async def _answer(self, request: web.Request) -> web.Response:
+        path = request.match_info["path"]
+        if request.method == "GET":
+            return self._read(request, path.split("/"))
+        body = await request.json() if request.can_read_body else None
+        self.requests.append((request.method, path, body))
+        if self.problem:
+            status, problem = self.problem
+            if not problem:
+                return web.Response(status=status)
+            return web.json_response(
+                problem, status=status, content_type="application/problem+json"
+            )
+        return self._change(request.method, path.split("/"), body or {})
+
+    def _read(self, request: web.Request, path: list[str]) -> web.Response:
+        match path:
+            case ["virtuals", virtual_id]:
+                if virtual_id not in self.virtuals:
+                    return _not_found()
+                return web.json_response(self.virtuals[virtual_id])
+            case ["effects", effect_type, "presets"]:
+                if effect_type not in self.presets:
+                    return _not_found()
+                return web.json_response(self.presets[effect_type])
+            case ["schemas", "effect"]:
+                tag = f'"{len(self.effect_types)}"'
+                if request.headers.get("If-None-Match") == tag:
+                    return web.Response(status=304)
+                return web.json_response(self.effect_types, headers={"ETag": tag})
+        lists: Json = {
+            "system": self.system,
+            "virtuals": list(self.virtuals.values()),
+            "scenes": list(self.scenes.values()),
+            "colors": self.colors,
+            "audio/devices": self.audio,
+            "integrations": self.integrations,
+        }
+        return web.json_response(lists["/".join(path)])
+
+    def _change(self, method: str, path: list[str], body: Json) -> web.Response:
+        match method, path:
+            case "PATCH", ["system"]:
+                self.system |= body
+                return web.json_response(self.system)
+            case "PATCH", ["config"]:
+                self.audio["chosen_id"] = body["audio"]["audio_device_id"]
+                return web.json_response({})
+            case "PATCH", ["virtuals", virtual_id]:
+                virtual = self.virtuals[virtual_id]
+                virtual["config"] |= body.get("config", {})
+                virtual["active"] = body.get("active", virtual["active"])
+                return web.json_response(virtual)
+            case "PUT", ["virtuals", virtual_id, "effect"]:
+                self._start(virtual_id, body["type"], body.get("config", {}))
+                return web.json_response({})
+            case "PATCH", ["virtuals", virtual_id, "effect"]:
+                self.virtuals[virtual_id]["effect"]["config"] |= body["config"]
+                return web.json_response({})
+            case "POST", ["virtuals", virtual_id, "apply-preset"]:
+                preset = next(
+                    preset
+                    for preset in self.presets[body["type"]]
+                    if preset["id"] == body["preset_id"]
+                )
+                self._start(virtual_id, body["type"], preset["effect"]["config"])
+                self.virtuals[virtual_id]["matching_preset_id"] = body["preset_id"]
+                return web.json_response({})
+            case "POST", ["scenes", _, "activate"]:
+                return web.json_response({"not_set": self.not_set, "switched_off": []})
+            case "DELETE", ["integrations", integration_id]:
+                self.integrations = [
+                    integration
+                    for integration in self.integrations
+                    if integration["id"] != integration_id
+                ]
+                return web.Response(status=204)
+        raise AssertionError(f"The integration doesn't use {method} {path}")
+
+    def _start(self, virtual_id: str, effect_type: str, config: Json) -> None:
+        self.virtuals[virtual_id] |= {
+            "active": True,
+            "effect": {"type": effect_type, "config": dict(config)},
+            "last_effect_id": effect_type,
+            "matching_preset_id": None,
+        }
+
+
+def _not_found() -> web.Response:
+    return web.json_response(
+        {"detail": "It is gone.", "status": 404},
+        status=404,
+        content_type="application/problem+json",
+    )
