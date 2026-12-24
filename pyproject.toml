@@ -1,0 +1,57 @@
+[project]
+name = "ledfx-home-assistant-integration"
+version = "0.0.0"  # the version people see is in the manifest
+requires-python = ">=3.14.2"
+
+[dependency-groups]
+dev = [
+    "aiohasupervisor",
+    "mypy",
+    "pytest-cov",
+    "pytest-homeassistant>=2026.11.0",
+    "pytest-xdist",
+    "ruff",
+    "trustme",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Let Home Assistant install its httpx alias before respx is imported.
+addopts = "-p no:respx"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+enable_error_code = ["ignore-without-code", "redundant-self", "truthy-iterable"]
+packages = ["custom_components.ledfx", "tests"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["pytest_homeassistant.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "C4", "D", "E", "F", "G", "I", "PERF", "PL", "RUF", "S", "SIM", "TC", "UP", "W"]
+ignore = [
+    "D105", "D203", "D213", "D401",
+    "PLR0911", "PLR0913", "PLR0917",
+    "RUF012",  # attributes of entities are never changed in place
+    "TC001", "TC002", "TC003",  # Home Assistant reads the types at runtime
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+combine-as-imports = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC110", "D", "PLR2004", "S101", "S105", "S106"]
