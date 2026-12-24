@@ -40,7 +40,7 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 
 | Entity | What it does |
 |---|---|
-| Light | On and off, brightness, and the effect. A colour starts the effect Single Color |
+| Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
 
 LedFx itself is a device too:
@@ -159,7 +159,7 @@ of connected clients has it as "Home Assistant" with a few characters after it.
 - It doesn't add lights to LedFx or change its settings. LedFx's own page does.
 - A login with a user name and a password in front of LedFx doesn't work, only a token.
 - Effects have no settings as entities. Use the action, or make a preset in LedFx.
-- While another effect than Single Color runs, the light shows no colour.
+- While another effect than Single Color runs, the light shows no color.
 
 ## If something doesn't work
 

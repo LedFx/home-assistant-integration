@@ -105,7 +105,7 @@ class EffectType(TypedDict):
 
 
 class Color(TypedDict):
-    """A saved or built-in colour."""
+    """A saved or built-in color."""
 
     id: str
     name: str
@@ -366,7 +366,7 @@ class LedFxClient:
         return self._effect_types
 
     async def colors(self) -> list[Color]:
-        """Read the colours that a setting can name by their id."""
+        """Read the colors that a setting can name by their id."""
         colors: list[Color] = await self._get("api/v2/colors")
         return colors
 

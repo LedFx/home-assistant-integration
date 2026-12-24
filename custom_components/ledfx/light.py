@@ -24,7 +24,7 @@ from .helpers import errors_for_people, id_of_name, unique_names
 
 PARALLEL_UPDATES = 0
 
-# The effect that shows a plain colour.
+# The effect that shows a plain color.
 _COLOR_EFFECT = "single_color"
 
 
@@ -79,7 +79,7 @@ class LedFxLight(LedFxLightEntity, LightEntity):
         if effect is None or effect["type"] != _COLOR_EFFECT:
             return None
         color = str(effect["config"].get("color"))
-        # Either a value or the id of a colour that LedFx knows by name.
+        # Either a value or the id of a color that LedFx knows by name.
         value = self.coordinator.data.colors.get(color, color)
         try:
             red, green, blue = rgb_hex_to_rgb_list(value.removeprefix("#"))
