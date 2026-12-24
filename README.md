@@ -150,7 +150,8 @@ entities. Automations need the new ones either way.
 
 LedFx tells Home Assistant of each change over a connection that stays open. If that
 ends, the entities are unavailable until Home Assistant reaches LedFx again, which it
-tries at least once a minute. Every 15 minutes it also reads everything once.
+tries at least once a minute. Every 15 minutes it also reads everything once. LedFx's list
+of connected clients has it as "Home Assistant" with a few characters after it.
 
 ## What it doesn't do
 

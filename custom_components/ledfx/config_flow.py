@@ -35,10 +35,10 @@ from yarl import URL
 from .api import (
     LedFxAuthError,
     LedFxCertificateError,
+    LedFxClient,
     LedFxError,
     LedFxRefusedError,
     LedFxTooOldError,
-    System,
 )
 from .const import (
     CONF_APP,
@@ -133,13 +133,17 @@ def _address(data: Mapping[str, Any]) -> tuple[str, int, bool]:
     return data[CONF_HOST], data[CONF_PORT], data[CONF_SSL]
 
 
-def _is_same_running(one: System, other: System) -> bool:
-    """Whether two answers come from one running LedFx.
+async def _is_same_running(old: LedFxClient, new: LedFxClient) -> bool:
+    """Whether two addresses lead to one running LedFx.
 
-    The id can't tell: a copy of LedFx's settings has it too. But a copy runs on
-    another computer, or listens on another port.
+    The id can't tell: a copy of LedFx's settings has it too. So open a connection
+    at one address, and look for it at the other. If LedFx doesn't list it, nothing
+    speaks for a copy.
     """
-    return all(one[key] == other[key] for key in ("hosts", "url", "platform"))
+    async with old.changes({"system"}) as changes:
+        return not changes.joined or changes.client_id in {
+            client["id"] for client in await new.clients()
+        }
 
 
 class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -376,11 +380,10 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         try:
             old = await async_create_client(self.hass, entry.data)
-            known = await old.system()
-            if known["id"] != self.unique_id:
+            if (await old.system())["id"] != self.unique_id:
                 return False
             new = await async_create_client(self.hass, self._data)
-            is_same = _is_same_running(known, await new.system())
+            is_same = await _is_same_running(old, new)
         except LedFxError, SSLError, ValueError:
             return False
         if not is_same:

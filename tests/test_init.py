@@ -8,6 +8,7 @@ from homeassistant.const import (
     CONF_IP_ADDRESS,
     CONF_PORT,
     CONF_TOKEN,
+    STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
 )
@@ -253,6 +254,29 @@ async def test_entry_of_a_later_version(
     assert entry.unique_id == LEDFX_ID
 
 
+async def test_ledfx_lists_home_assistant_among_its_clients(
+    ledfx: FakeLedFx, loaded: MockConfigEntry
+) -> None:
+    [(client_id, client)] = ledfx.clients.items()
+    # Another Home Assistant, or a connection that LedFx still has, is no clash.
+    assert client == {
+        "id": client_id,
+        "name": f"Home Assistant {client_id[:8]}",
+        "client_type": "controller",
+    }
+
+
+async def test_it_works_when_ledfx_refuses_the_name(
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, wait_for: Wait
+) -> None:
+    ledfx.refused = "join_clients"
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_for(lambda: entry.runtime_data._changes)
+    ledfx.virtuals[SHELF]["active"] = False
+    await ledfx.tell("virtual", SHELF)
+    await wait_for(lambda: shelf(hass) == STATE_OFF)
+
+
 @ends_a_websocket
 async def test_websocket_that_tells_of_nothing(
     hass: HomeAssistant,
@@ -260,10 +284,10 @@ async def test_websocket_that_tells_of_nothing(
     entry: MockConfigEntry,
     wait_for: Wait,
 ) -> None:
-    ledfx.answer = "error"
+    ledfx.refused = "subscribe_changes"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await wait_for(lambda: shelf(hass) == STATE_UNAVAILABLE)
-    ledfx.answer = "ok"
+    ledfx.refused = ""
     await wait_for(lambda: shelf(hass) == STATE_ON)
 
 

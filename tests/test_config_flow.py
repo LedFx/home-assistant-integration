@@ -21,7 +21,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ledfx.const import CONF_APP, CONF_CA_CERTIFICATE, DOMAIN
 
-from .conftest import data_for
+from .conftest import data_for, ends_a_websocket
 from .fake_ledfx import LEDFX_ID, TOKEN, FakeLedFx
 
 SLUG = "a1b2c3d4_ledfx"
@@ -268,6 +268,7 @@ async def test_new_token_of_the_app(hass: HomeAssistant, ledfx: FakeLedFx) -> No
     assert entry.data[CONF_TOKEN] == "new"
 
 
+@ends_a_websocket
 async def test_app_of_a_ledfx_that_was_set_up_by_hand(
     hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
 ) -> None:
@@ -344,9 +345,12 @@ async def test_supervisor_that_does_not_answer(
 # A LedFx that has an entry
 
 
+@ends_a_websocket
+@pytest.mark.parametrize("refused", ["", "join_clients"])
 async def test_known_at_another_address(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, refused: str
 ) -> None:
+    ledfx.refused = refused
     before = dict(entry.data)
     await ledfx.serve()
     result = await answer(hass, await start(hass), form_for(ledfx))
@@ -376,20 +380,13 @@ async def test_another_ledfx_has_its_old_address(
     await moved.stop()
 
 
+@ends_a_websocket
 @pytest.mark.parametrize("from_app", [True, False])
-@pytest.mark.parametrize(
-    "of_the_copy", [{"hosts": ["192.0.2.8"]}, {"url": "http://localhost:8889"}]
-)
 async def test_two_with_one_id(
-    hass: HomeAssistant,
-    ledfx: FakeLedFx,
-    entry: MockConfigEntry,
-    from_app: bool,
-    of_the_copy: dict[str, Any],
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, from_app: bool
 ) -> None:
     before = dict(entry.data)
     copy = FakeLedFx()
-    copy.system |= of_the_copy
     await copy.serve()
     if from_app:
         result = await announce(hass, copy)

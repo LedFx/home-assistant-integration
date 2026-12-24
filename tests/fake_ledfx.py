@@ -7,6 +7,7 @@ answers are cut from those of a real LedFx.
 import asyncio
 from ssl import Purpose, create_default_context
 from typing import Any
+from uuid import uuid4
 
 from aiohttp import WSMsgType, web
 from aiohttp.test_utils import TestServer
@@ -51,7 +52,6 @@ class FakeLedFx:
             "version": "3.0.0",
             "hosts": ["192.0.2.7"],
             "url": "http://localhost:8888",
-            "platform": "Linux-6.18-x86_64",
             "config_error": None,
             "lights_off": False,
         }
@@ -99,10 +99,11 @@ class FakeLedFx:
         self.v1_info: Json | None = None  # for a LedFx without v2
         self.broken = False
         self.broken_list = "none"
-        self.answer = "ok"
+        self.refused = ""  # a type of message that the websocket refuses
         self.problem: tuple[int, Json] | None = None  # for each change
         self.requests: list[tuple[str, str, Json | None]] = []
         self.sockets: dict[str, web.WebSocketResponse] = {}
+        self.clients: dict[str, Json] = {}  # those that said who they are
         self.connections = 0
         # Another path in front of the same LedFx, as with a proxy.
         self.servers: list[TestServer] = []
@@ -188,17 +189,27 @@ class FakeLedFx:
         socket = web.WebSocketResponse()
         await socket.prepare(request)
         self.connections += 1
-        client_id = f"client-{self.connections}"
+        client_id = uuid4().hex
         await socket.send_json({"type": "hello", "client_id": client_id})
         self.sockets[client_id] = socket
         try:
             async for message in socket:
-                if message.type is WSMsgType.TEXT:
-                    await socket.send_json(
-                        {"type": self.answer, "id": message.json()["id"]}
-                    )
+                if message.type is not WSMsgType.TEXT:
+                    continue
+                said = message.json()
+                if said["type"] == self.refused:
+                    await socket.send_json({"type": "error", "id": said["id"]})
+                    continue
+                if said["type"] == "join_clients":
+                    self.clients[client_id] = {
+                        "id": client_id,
+                        "name": said["name"],
+                        "client_type": said["client_type"],
+                    }
+                await socket.send_json({"type": "ok", "id": said["id"]})
         finally:
             del self.sockets[client_id]
+            self.clients.pop(client_id, None)
         return socket
 
     async def _answer(self, request: web.Request) -> web.Response:
@@ -238,6 +249,7 @@ class FakeLedFx:
             "colors": self.colors,
             "audio/devices": self.audio,
             "integrations": self.integrations,
+            "clients": list(self.clients.values()),
         }
         return web.json_response(lists["/".join(path)])
 

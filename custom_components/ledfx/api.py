@@ -28,7 +28,9 @@ _WS_TIMEOUT: Final = ClientWSTimeout(ws_close=5)
 # LedFx answers a ping, so a connection that was cut is noticed within a minute.
 _HEARTBEAT_SECONDS: Final = 30
 _ANSWER_SECONDS: Final = 15
-_CHANGES: Final = 1  # the id of the only subscription on a connection
+# The ids of what a connection opens.
+_CHANGES: Final = 1
+_JOINED: Final = 2
 
 
 class System(TypedDict):
@@ -36,9 +38,6 @@ class System(TypedDict):
 
     id: str | None  # None in safe mode
     version: str
-    url: str  # with the port that LedFx listens on
-    hosts: list[str]  # the addresses of its computer when it started
-    platform: str
     lights_off: bool
     config_error: str | None  # why LedFx is in safe mode
 
@@ -136,6 +135,12 @@ class Integration(TypedDict):
     active: NotRequired[bool]  # missing for one that LedFx could not load
 
 
+class ConnectedClient(TypedDict):
+    """A client that told LedFx over its websocket who it is."""
+
+    id: str
+
+
 class Notice(TypedDict):
     """Something to read again. No id means all of them, or the only one."""
 
@@ -219,9 +224,13 @@ async def _raise_for_status(response: ClientResponse) -> None:
 class Changes:
     """The change notices that LedFx sends over its websocket."""
 
-    def __init__(self, socket: ClientWebSocketResponse) -> None:
+    def __init__(
+        self, socket: ClientWebSocketResponse, client_id: str, *, joined: bool
+    ) -> None:
         """Keep the open websocket."""
         self._socket = socket
+        self.client_id = client_id
+        self.joined = joined  # whether LedFx lists this connection by that id
 
     @classmethod
     async def subscribe(
@@ -229,7 +238,19 @@ class Changes:
     ) -> Self:
         """Ask for notices. None is missed from the return on."""
         try:
-            await socket.receive_json(timeout=_ANSWER_SECONDS)  # its greeting
+            greeting = await socket.receive_json(timeout=_ANSWER_SECONDS)
+            client_id: str = greeting["client_id"]
+            # Before the subscription, so that no notice comes in between. Each
+            # connection has a name of its own, as LedFx refuses one in use.
+            await socket.send_json(
+                {
+                    "type": "join_clients",
+                    "id": _JOINED,
+                    "name": f"Home Assistant {client_id[:8]}",
+                    "client_type": "controller",
+                }
+            )
+            joined = await socket.receive_json(timeout=_ANSWER_SECONDS)
             await socket.send_json(
                 {
                     "type": "subscribe_changes",
@@ -239,11 +260,11 @@ class Changes:
             )
             answer = await socket.receive_json(timeout=_ANSWER_SECONDS)
         # A connection that ends here is a TypeError of aiohttp.
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, KeyError) as error:
             raise LedFxUnreachableError(_reason(error)) from error
         if answer.get("type") != "ok":
             raise LedFxUnreachableError("LedFx refused to tell of changes")
-        return cls(socket)
+        return cls(socket, client_id, joined=joined.get("type") == "ok")
 
     async def close(self) -> None:
         """End the connection."""
@@ -426,6 +447,11 @@ class LedFxClient:
         await self._send(
             "PATCH", "api/v2/config", {"audio": {"audio_device_id": input_id}}
         )
+
+    async def clients(self) -> list[ConnectedClient]:
+        """Read who told LedFx over a websocket who they are."""
+        clients: list[ConnectedClient] = await self._get("api/v2/clients")
+        return clients
 
     async def mqtt_ids(self) -> list[str]:
         """Return the active connections that show the lights in Home Assistant.
