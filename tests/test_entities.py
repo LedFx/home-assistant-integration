@@ -225,3 +225,29 @@ async def test_every_light_shows_whatever_its_name(
     }
     await ledfx.tell("virtual")  # all of them
     await wait_for(lambda: value(hass, "light.tv_background"))
+
+
+async def test_lights_that_a_blender_mixes_come_disabled(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    helpers = {"mask": "vrt_1", "foreground": "vrt_2", "background": "vrt_3"}
+    for virtual_id in helpers.values():
+        ledfx.virtuals[virtual_id] = {
+            **ledfx.virtuals[MATRIX],
+            "id": virtual_id,
+            "name": virtual_id,
+        }
+    ledfx.virtuals["vrt_4"] = {
+        **ledfx.virtuals[MATRIX],
+        "id": "vrt_4",
+        "name": "Mixed",
+        "effect": {"type": "blender", "config": helpers},
+    }
+    await ledfx.tell("virtual")  # all of them
+    await wait_for(lambda: value(hass, "light.mixed"))
+    registry = er.async_get(hass)
+    for virtual_id in helpers.values():
+        for entity_id in (f"light.{virtual_id}", f"select.{virtual_id}_preset"):
+            entity = registry.async_get(entity_id)
+            assert entity is not None
+            assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION

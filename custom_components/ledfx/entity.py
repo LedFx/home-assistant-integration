@@ -1,6 +1,6 @@
 """Base entities of the LedFx integration."""
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterable
 from typing import override
 
 from homeassistant.core import callback
@@ -48,6 +48,9 @@ class LedFxLightEntity(LedFxEntity):
         """Set up the entity."""
         super().__init__(coordinator, key)
         self.virtual_id = virtual_id
+        self._attr_entity_registry_enabled_default = not _is_mixed_into_another(
+            virtual_id, coordinator.data.virtuals.values()
+        )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, light_identifier(coordinator, virtual_id))},
             manufacturer="LedFx",
@@ -67,6 +70,17 @@ class LedFxLightEntity(LedFxEntity):
         # Between LedFx deleting the light and Home Assistant removing this.
         if self.virtual_id in self.coordinator.data.virtuals:
             super()._handle_coordinator_update()
+
+
+def _is_mixed_into_another(virtual_id: str, virtuals: Iterable[Virtual]) -> bool:
+    """Whether the effect Blender of a light takes what this one shows."""
+    return any(
+        effect["type"] == "blender"
+        and virtual_id
+        in map(effect["config"].get, ("mask", "foreground", "background"))
+        for virtual in virtuals
+        if (effect := virtual["effect"])
+    )
 
 
 def light_identifier(coordinator: LedFxCoordinator, virtual_id: str) -> str:

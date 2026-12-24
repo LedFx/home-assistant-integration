@@ -56,6 +56,9 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 | Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
 
+If the effect Blender mixes a light into another one when Home Assistant first sees it,
+its entities come disabled, and you can enable them.
+
 LedFx itself is a device too:
 
 | Entity | What it does |
