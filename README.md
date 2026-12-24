@@ -1,0 +1,210 @@
+# LedFx for Home Assistant
+
+[LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
+integration brings its lights, effects and scenes to Home Assistant, so that your
+automations can use them: start a scene when the music starts, turn the lights off with
+the rest of the house, or make a strip red when somebody rings.
+
+It needs **LedFx 3.0.0** and **Home Assistant 2026.11**, or newer. LedFx runs on a computer
+in your network or as [an app of Home Assistant](https://github.com/LedFx/home-assistant-app).
+What LedFx tells Home Assistant stays in your network.
+
+## Installation
+
+1. In Home Assistant, open **Settings > Marketplace**.
+2. Search for **LedFx**. While it isn't in the catalog, add
+   `https://github.com/LedFx/home-assistant-integration` as a custom repository of the type
+   integration first.
+3. Select **Install**.
+4. The setup opens. If you closed it, go to **Settings > Devices & services**, select **Add
+   integration** and choose **LedFx**.
+
+If LedFx runs as an app of the same Home Assistant, the setup offers it, and you only
+confirm. Otherwise you enter where it runs:
+
+| Field | What to enter |
+|---|---|
+| Host | The IP address or the name of the computer that LedFx runs on. You can also paste the address of LedFx's page |
+| Port | The port of LedFx's page, usually 8888 |
+| Connect over HTTPS | Turn it on for a LedFx with a certificate, or behind a proxy that has one |
+| Check the certificate | Leave it on. Turn it off only for a certificate that LedFx made itself |
+| Certificate authority | The certificate of your own authority (PEM text), if you have one |
+| Access token | Asked for only if something in front of LedFx wants one. It is sent as `Authorization: Bearer …` |
+
+Home Assistant can reach LedFx on another computer only if LedFx's setting **Listen on** is
+`0.0.0.0`.
+
+## What you get
+
+Each light of LedFx (each of its virtuals) is a device with two entities:
+
+| Entity | What it does |
+|---|---|
+| Light | On and off, brightness, and the effect. A colour starts the effect Single Color |
+| Preset | The preset of the effect that runs |
+
+LedFx itself is a device too:
+
+| Entity | What it does |
+|---|---|
+| Scenes | One for each scene of LedFx |
+| All lights | Turns every light off, and on again with what it showed. LedFx doesn't save this: after a restart of LedFx the lights are on |
+| Sound input | What LedFx listens to |
+| Sound | Whether LedFx hears something |
+
+A light, scene or preset that you add, rename or delete in LedFx changes here too, at
+once. A renamed light keeps its entity ID, so automations go on working.
+
+Every light that LedFx can send to works, as Home Assistant only talks to LedFx: WLED,
+E1.31, Art-Net, DDP, Philips Hue and
+[the others](https://docs.ledfx.app/en/latest/devices/index_devices.html).
+
+### The action `ledfx.set_effect`
+
+It starts an effect with settings of your choice, or changes the one that runs.
+
+| Field | What it does |
+|---|---|
+| `effect` | The name of the effect, as in the light's list. Without it, the effect that runs goes on |
+| `preset` | The name of a preset of that effect |
+| `settings` | Settings of the effect, as LedFx's API names them. They come on top of the preset |
+| `restore_after` | After how many seconds the light goes back to what it showed before |
+
+LedFx says what is wrong with a setting, and the action fails with that message.
+
+## Examples
+
+Make a strip red for ten seconds when somebody rings, whatever it showed before:
+
+```yaml
+automation:
+  - alias: Doorbell on the shelf
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.doorbell
+        to: "on"
+    actions:
+      - action: ledfx.set_effect
+        target:
+          entity_id: light.shelf
+        data:
+          effect: Single Color
+          settings:
+            color: red
+          restore_after: 10
+```
+
+Start a scene when LedFx hears music, and turn the lights off after five quiet minutes:
+
+```yaml
+automation:
+  - alias: Party with the music
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ledfx_sound
+        from: "off"
+        to: "on"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ledfx_all_lights
+      - action: scene.turn_on
+        target:
+          entity_id: scene.ledfx_party
+  - alias: Dark without music
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.ledfx_sound
+        to: "off"
+        for: "00:05:00"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.ledfx_all_lights
+```
+
+## Coming from MQTT
+
+LedFx can also show its lights through MQTT. With both, each light is there twice.
+
+- If you set up the LedFx app here, the setup says so and deletes LedFx's MQTT connection
+  to Home Assistant once you confirm.
+- For another LedFx, a repair asks which one you want to keep.
+
+The new lights are new entities: choose them in the automations that used the old ones.
+A connection to an MQTT broker that isn't for Home Assistant always stays.
+
+## Coming from another integration for LedFx
+
+Home Assistant keeps one integration with the name `ledfx`. To change over:
+
+1. Delete the old entry under **Settings > Devices & services**.
+2. Uninstall the old integration in the Marketplace, or delete
+   `custom_components/ledfx` if you copied it there, and restart Home Assistant.
+3. Install this one and set it up.
+
+If an old entry is still there, this integration takes over its address and makes new
+entities. Automations need the new ones either way.
+
+## How it stays up to date
+
+LedFx tells Home Assistant of each change over a connection that stays open. If that
+ends, the entities are unavailable until Home Assistant reaches LedFx again, which it
+tries at least once a minute. Every 15 minutes it also reads everything once.
+
+## What it doesn't do
+
+- It doesn't find a LedFx on another computer by itself. You enter its address.
+- It doesn't add lights to LedFx or change its settings. LedFx's own page does.
+- A login with a user name and a password in front of LedFx doesn't work, only a token.
+- Effects have no settings as entities. Use the action, or make a preset in LedFx.
+- While another effect than Single Color runs, the light shows no colour.
+
+## If something doesn't work
+
+**Could not connect.** Open LedFx's page from another computer with the same address. If
+that fails, set **Listen on** in LedFx's settings to `0.0.0.0`, and check the firewall of
+its computer.
+
+**LedFx refused the name.** LedFx answers only to names that it knows. Use its IP address,
+or add the name in LedFx's settings.
+
+**Two LedFx have the same id.** That happens when the settings of one were copied to the
+other. Stop one of them, take the line `instance_id` out of its `config.json`, and start it
+again.
+
+**Another LedFx answers at this address.** LedFx has moved, or somebody imported the
+settings of another LedFx. If it moved, choose **Reconfigure** in the menu of the entry and
+enter the new address. Otherwise delete the entry and add LedFx again.
+
+**The app isn't offered.** Restart the LedFx app, then choose **Add integration** again.
+
+For a report, open the menu of the entry and select **Download diagnostics**. The file has
+no addresses and no token in it. Then
+[open an issue](https://github.com/LedFx/home-assistant-integration/issues).
+
+## Removing it
+
+1. Under **Settings > Devices & services > LedFx**, open the menu of the entry and select
+   **Delete**.
+2. Uninstall LedFx in the Marketplace, and restart Home Assistant.
+
+If you uninstall only the LedFx app, the entry stays until you delete it. LedFx itself keeps
+its lights and scenes.
+
+## Working on it
+
+```shell
+uv run pytest -n auto
+uv run mypy
+uv run ruff check
+```
+
+The tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`.
+
+For a release, set the version in `custom_components/ledfx/manifest.json` and make a GitHub
+release with that version as its tag. The Marketplace then offers it as an update.
+
+## Licence
+
+[GNU General Public License, version 3](LICENSE), as LedFx itself.
