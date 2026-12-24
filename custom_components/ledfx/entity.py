@@ -4,6 +4,7 @@ from collections.abc import Callable, Collection
 from typing import override
 
 from homeassistant.core import callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -25,6 +26,17 @@ class LedFxEntity(CoordinatorEntity[LedFxCoordinator]):
         ledfx_id = coordinator.config_entry.unique_id
         self._attr_unique_id = f"{ledfx_id}_{key}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"{ledfx_id}")})
+
+    def raise_if_all_lights_are_off(self) -> None:
+        """Say why nothing would light up.
+
+        LedFx takes what starts then, but shows it only once its lights are on
+        again. Its own page says all the time that they are off. Here nothing does.
+        """
+        if self.coordinator.data.system["lights_off"]:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="all_lights_off"
+            )
 
 
 class LedFxLightEntity(LedFxEntity):

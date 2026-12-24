@@ -71,6 +71,25 @@ async def test_off_and_on_again(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
     assert (shelf.state, shelf.attributes["brightness"]) == (STATE_ON, 51)
 
 
+async def test_while_all_lights_are_off(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    ledfx.system["lights_off"] = True
+    await ledfx.tell("system")
+    await wait_for(lambda: state_of(hass, SHELF_LIGHT).state == STATE_OFF)
+    # LedFx would take these, and stay dark.
+    for action, data in (
+        ("turn_on", {}),
+        ("toggle", {}),
+        ("set_effect", {"effect": "Rainbow", "restore_after": 10}),
+    ):
+        with pytest.raises(ServiceValidationError, match="All lights are off in LedFx"):
+            await call(hass, action, SHELF_LIGHT, **data)
+    assert ledfx.changes() == []
+    await call(hass, "turn_off", SHELF_LIGHT)
+    assert ledfx.changes() == [("PATCH", f"virtuals/{SHELF}", {"active": False})]
+
+
 async def test_on_for_a_light_that_never_ran(
     hass: HomeAssistant, ledfx: FakeLedFx
 ) -> None:

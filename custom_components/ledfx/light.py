@@ -57,7 +57,8 @@ class LedFxLight(LedFxLightEntity, LightEntity):
     @property
     @override
     def is_on(self) -> bool:
-        return self.virtual["active"]
+        all_are_off = self.coordinator.data.system["lights_off"]
+        return self.virtual["active"] and not all_are_off
 
     @property
     @override
@@ -130,6 +131,7 @@ class LedFxLight(LedFxLightEntity, LightEntity):
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Switch the light on, or change what it shows."""
+        self.raise_if_all_lights_are_off()
         virtual = self.virtual
         effect_type: str | None = None
         config: JsonObjectType | None = None
@@ -183,6 +185,7 @@ class LedFxLight(LedFxLightEntity, LightEntity):
         restore_after: float | None = None,
     ) -> None:
         """Start an effect with settings, or change those of the one that runs."""
+        self.raise_if_all_lights_are_off()
         running = self.virtual["effect"]
         if effect is not None:
             effect_type = self._effect_type(effect)

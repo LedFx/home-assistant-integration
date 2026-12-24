@@ -61,7 +61,7 @@ LedFx itself is a device too:
 | Entity | What it does |
 |---|---|
 | Scenes | One for each scene of LedFx |
-| All lights | Turns every light off, and on again with what it showed. LedFx doesn't save this: after a restart of LedFx the lights are on |
+| All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
 
@@ -87,7 +87,8 @@ LedFx says what is wrong with a setting, and the action fails with that message.
 
 ## Examples
 
-Make a strip red for ten seconds when somebody rings, whatever it showed before:
+Make a strip red for ten seconds when somebody rings. Then it shows again what it did
+before, or goes off if it was off:
 
 ```yaml
 automation:
@@ -118,9 +119,6 @@ automation:
         from: "off"
         to: "on"
     actions:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.ledfx_all_lights
       - action: scene.turn_on
         target:
           entity_id: scene.ledfx_party
@@ -131,10 +129,15 @@ automation:
         to: "off"
         for: "00:05:00"
     actions:
-      - action: switch.turn_off
+      - action: light.turn_off
         target:
-          entity_id: switch.ledfx_all_lights
+          entity_id:
+            - light.shelf
+            - light.desk
 ```
+
+The second one turns off the lights themselves, not **All lights**, so that the doorbell
+can still make the strip red.
 
 ## Coming from MQTT
 

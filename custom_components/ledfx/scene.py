@@ -51,6 +51,7 @@ class LedFxScene(LedFxEntity, Scene):
     @override
     async def async_activate(self, **kwargs: Any) -> None:
         """Give the lights what the scene has for them."""
+        self.raise_if_all_lights_are_off()
         async with errors_for_people():
             activation = await self.coordinator.client.activate_scene(self._scene_id)
         if not (not_set := activation["not_set"]):

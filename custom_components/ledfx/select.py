@@ -14,8 +14,6 @@ from .helpers import errors_for_people, id_of_name, unique_names
 
 PARALLEL_UPDATES = 0
 
-# The option for the input that LedFx's computer has as its default.
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -72,6 +70,7 @@ class LedFxPreset(LedFxLightEntity, SelectEntity):
     @override
     async def async_select_option(self, option: str) -> None:
         """Start the effect with the settings of a preset."""
+        self.raise_if_all_lights_are_off()
         effect = self.virtual["effect"]
         preset_id = id_of_name(self._names(), option)
         if TYPE_CHECKING:

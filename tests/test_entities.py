@@ -2,7 +2,7 @@
 
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -114,6 +114,36 @@ async def test_all_lights(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
         )
         assert ledfx.changes() == [("PATCH", "system", {"lights_off": off})]
         assert value(hass, "switch.ledfx_all_lights") == shown
+
+
+@pytest.mark.parametrize(
+    ("domain", "action", "data"),
+    [
+        ("scene", "turn_on", {"entity_id": "scene.ledfx_party"}),
+        (
+            "select",
+            "select_option",
+            {"entity_id": "select.shelf_preset", "option": "Cascade"},
+        ),
+    ],
+)
+async def test_nothing_starts_while_all_lights_are_off(
+    hass: HomeAssistant,
+    ledfx: FakeLedFx,
+    domain: str,
+    action: str,
+    data: dict[str, str],
+) -> None:
+    switch = {"entity_id": "switch.ledfx_all_lights"}
+    await hass.services.async_call("switch", "turn_off", switch, blocking=True)
+    ledfx.changes()
+    with pytest.raises(ServiceValidationError, match="All lights are off in LedFx"):
+        await hass.services.async_call(domain, action, data, blocking=True)
+    assert ledfx.changes() == []
+    # Right after this, as in an automation, it works.
+    await hass.services.async_call("switch", "turn_on", switch, blocking=True)
+    await hass.services.async_call(domain, action, data, blocking=True)
+    assert len(ledfx.changes()) == 2
 
 
 async def activate_party(hass: HomeAssistant) -> None:

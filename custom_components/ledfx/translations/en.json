@@ -121,6 +121,9 @@
     }
   },
   "exceptions": {
+    "all_lights_off": {
+      "message": "All lights are off in LedFx. Turn on \"All lights\" first."
+    },
     "another_ledfx": {
       "message": "Another LedFx answers at this address. Reconfigure the entry if LedFx has moved."
     },
