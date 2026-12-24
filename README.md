@@ -1,5 +1,8 @@
 # LedFx for Home Assistant
 
+> **Not ready to install yet: it waits for LedFx 3.0.0**, which isn't out. Until then
+> there is no release of it.
+
 [LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
 integration brings its lights, effects and scenes to Home Assistant, so that your
 automations can use them: start a scene when the music starts, turn the lights off with
