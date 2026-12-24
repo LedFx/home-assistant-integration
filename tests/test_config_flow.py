@@ -59,9 +59,7 @@ async def answer(
     return result
 
 
-async def announce(
-    hass: HomeAssistant, ledfx: FakeLedFx, token: str = TOKEN
-) -> ConfigFlowResult:
+async def announce(hass: HomeAssistant, ledfx: FakeLedFx) -> ConfigFlowResult:
     """Send what the Supervisor passes on from the app."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
@@ -70,7 +68,6 @@ async def announce(
             config={
                 "host": "127.0.0.1",
                 "port": ledfx.servers[-1].port,
-                "token": token,
                 "addon": "LedFx",
             },
             name="LedFx",
@@ -222,14 +219,13 @@ async def test_https_with_any_certificate(
 
 
 async def test_app(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
-    ledfx.token = TOKEN
     ledfx.integrations = [PLAIN_MQTT]
     flow = await announce(hass, ledfx)
     assert (flow["type"], flow["step_id"]) == (FlowResultType.FORM, "app_confirm")
     result = await answer(hass, flow, {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "LedFx"
-    assert result["data"] == data_for(ledfx, token=TOKEN, app=SLUG)
+    assert result["data"] == data_for(ledfx, app=SLUG)
     assert ledfx.integrations == [PLAIN_MQTT]
 
 
@@ -254,29 +250,37 @@ async def test_app_whose_mqtt_can_not_be_deleted(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_new_token_of_the_app(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
-    ledfx.token = "new"
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id=LEDFX_ID,
-        version=2,
-        data=data_for(ledfx, token="old", app=SLUG),
-    )
-    entry.add_to_hass(hass)
-    result = await announce(hass, ledfx, token="new")
+async def test_app_with_another_port(
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+) -> None:
+    hass.config_entries.async_update_entry(entry, data=data_for(ledfx, app=SLUG))
+    before = entry.data[CONF_PORT]
+    await ledfx.stop()
+    # It holds the old port, so that LedFx gets another one.
+    holder = FakeLedFx()
+    holder.system["id"] = "another"
+    await holder.serve(port=before)
+    await ledfx.serve()
+    result = await announce(hass, ledfx)
     assert result["reason"] == "already_configured"
-    assert entry.data[CONF_TOKEN] == "new"
+    assert entry.data[CONF_PORT] != before
+    assert entry.data == data_for(ledfx, app=SLUG)
+    await holder.stop()
 
 
 @ends_a_websocket
 async def test_app_of_a_ledfx_that_was_set_up_by_hand(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, supervisor: AsyncMock
 ) -> None:
-    # The app's own way in, beside the port that people opened.
+    # Such as a proxy, with a token that somebody entered.
+    by_hand = data_for(ledfx, token=TOKEN)
+    hass.config_entries.async_update_entry(entry, data=by_hand)
     await ledfx.serve()
     result = await announce(hass, ledfx)
     assert result["reason"] == "already_configured"
-    assert entry.data == data_for(ledfx, token=TOKEN, app=SLUG)
+    assert entry.data == {**by_hand, CONF_APP: SLUG}
+    # So the app isn't offered again.
+    assert (await start(hass))["step_id"] == "manual"
 
 
 async def test_app_that_somebody_ignores(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
@@ -290,7 +294,7 @@ async def test_app_that_somebody_ignores(hass: HomeAssistant, ledfx: FakeLedFx) 
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
-        ({"token": "another"}, "invalid_auth"),
+        ({"token": TOKEN}, "invalid_auth"),
         ({"system": {"id": None, "version": "3.0.0"}}, "safe_mode"),
         ({"broken": True}, "cannot_connect"),
         ({"broken_list": "integrations"}, "cannot_connect"),
@@ -312,7 +316,7 @@ def supervisor(hass: HomeAssistant, ledfx: FakeLedFx) -> Iterator[AsyncMock]:
     message = SimpleNamespace(
         service=DOMAIN,
         addon=SLUG,
-        config={"host": "127.0.0.1", "port": ledfx.servers[0].port, "token": TOKEN},
+        config={"host": "127.0.0.1", "port": ledfx.servers[0].port},
     )
     with patch("custom_components.ledfx.config_flow.get_supervisor_client") as client:
         messages = client.return_value.discovery.list = AsyncMock(

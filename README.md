@@ -178,7 +178,8 @@ again.
 settings of another LedFx. If it moved, choose **Reconfigure** in the menu of the entry and
 enter the new address. Otherwise delete the entry and add LedFx again.
 
-**The app isn't offered.** Restart the LedFx app, then choose **Add integration** again.
+**The app isn't offered.** Restart the LedFx app, then choose **Add integration** again. If
+the app gets another port, Home Assistant follows it by itself.
 
 For a report, open the menu of the entry and select **Download diagnostics**. The file has
 no addresses and no token in it. Then

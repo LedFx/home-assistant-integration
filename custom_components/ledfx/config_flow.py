@@ -124,7 +124,7 @@ def _data_of_app(config: Mapping[str, Any], slug: str) -> dict[str, Any]:
         CONF_SSL: False,
         CONF_VERIFY_SSL: True,
         CONF_CA_CERTIFICATE: None,
-        CONF_TOKEN: str(config[CONF_TOKEN]),
+        CONF_TOKEN: None,
         CONF_APP: slug,
     }
 
@@ -189,7 +189,7 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_hassio(
         self, discovery_info: HassioServiceInfo
     ) -> ConfigFlowResult:
-        """Take what the app of LedFx announces, also when it has a new token."""
+        """Take what the app of LedFx announces, also when it has another port."""
         self._data = _data_of_app(discovery_info.config, discovery_info.slug)
         return await self.async_step_app()
 
@@ -365,13 +365,15 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
         if entry is None or entry.source == SOURCE_IGNORE:
             self._abort_if_unique_id_configured()
             return
-        follow = (
-            _address(entry.data) == _address(self._data)
-            or not await self._still_answers(entry)
-            # The app's own way needs no open port, and has a token.
-            or self._data[CONF_APP] is not None
-        )
-        self._abort_if_unique_id_configured(updates=self._data if follow else None)
+        updates: dict[str, Any] | None = None
+        if _address(entry.data) == _address(self._data) or not (
+            await self._still_answers(entry)
+        ):
+            updates = self._data
+        elif app := self._data[CONF_APP]:
+            # The way that somebody chose stays, but the app isn't offered again.
+            updates = {CONF_APP: app}
+        self._abort_if_unique_id_configured(updates=updates)
 
     async def _still_answers(self, entry: ConfigEntry) -> bool:
         """Whether an entry's LedFx is still at its address.

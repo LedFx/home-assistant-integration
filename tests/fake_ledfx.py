@@ -17,7 +17,7 @@ LEDFX_ID = "0035f87e-8600-4ce2-ad88-d40bae11df0d"
 SHELF = "vrt_j2ph7ms6q0"
 MATRIX = "vrt_0c3r8t5hzn"
 PARTY = "scn_phmkrkanym"
-TOKEN = "a-token-of-the-app"
+TOKEN = "a-token-of-the-proxy"
 
 Json = dict[str, Any]
 
@@ -110,7 +110,7 @@ class FakeLedFx:
         # Signs its certificate, as somebody's own authority at home does.
         self.authority = trustme.CA()
 
-    async def serve(self, *, ssl: bool = False) -> TestServer:
+    async def serve(self, *, ssl: bool = False, port: int | None = None) -> TestServer:
         """Listen on a port of its own, also once more."""
         app = web.Application(middlewares=[self._guard])
         app.add_routes(
@@ -124,7 +124,9 @@ class FakeLedFx:
         if ssl:
             context = create_default_context(Purpose.CLIENT_AUTH)
             self.authority.issue_cert("127.0.0.1").configure_cert(context)
-        server = TestServer(app, host="127.0.0.1", scheme="https" if ssl else "http")
+        server = TestServer(
+            app, host="127.0.0.1", port=port, scheme="https" if ssl else "http"
+        )
         await server.start_server(ssl=context)
         self.servers.append(server)
         return server

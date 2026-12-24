@@ -4,7 +4,7 @@
       "already_configured": "This LedFx is already set up.",
       "another_ledfx": "This is another LedFx than before. Add it as a new one instead.",
       "cannot_connect": "Could not connect to LedFx: {reason}",
-      "invalid_auth": "The LedFx app refuses its own access token. Restart the app.",
+      "invalid_auth": "This LedFx asks for an access token. Add it by its address instead: you can then enter the token.",
       "refused": "LedFx refused: {reason}",
       "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
       "same_id": "The LedFx at {new} has the same id as the one at {known}. That happens when the settings of one were copied to the other. To give one of them a new id, stop it, remove the line \"instance_id\" from its config.json, and start it again.",
@@ -90,7 +90,7 @@
         "data_description": {
           "token": "Sent with each request as a bearer token. What stands in front of LedFx has it, as LedFx has no login of its own."
         },
-        "description": "The LedFx at {host} asks for an access token, or refuses the one it got. If LedFx runs as an app of Home Assistant, restart that app instead: it then sends a new token by itself.",
+        "description": "The LedFx at {host} asks for an access token, or refuses the one it got.",
         "title": "Access token"
       },
       "user": {
