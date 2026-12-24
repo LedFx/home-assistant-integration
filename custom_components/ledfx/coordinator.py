@@ -96,6 +96,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         self._to_read: list[Notice] = []
         self._reader: asyncio.Task[None] | None = None
         self._changes: Changes | None = None  # while connected
+        self._reasons: set[str] = set()  # why it is unavailable, once each
 
     @override
     async def _async_update_data(self) -> LedFxData:
@@ -257,14 +258,19 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
                     if not self.last_update_success:
                         raise LedFxUnreachableError(str(self.last_exception))
                     wait = _RECONNECT_AFTER_SECONDS
+                    self._reasons.clear()
                     self._changes = changes
                     async for notices in changes:
                         self._read_soon(notices)
-                raise LedFxUnreachableError("The connection ended")
+                if self.last_update_success:  # else it ended for that reason
+                    self._show_unavailable(
+                        LedFxUnreachableError("The connection ended")
+                    )
             except LedFxAuthError as error:
                 self._show_unavailable(error)
+                # New access data sets the entry up again. Until then go on, as
+                # the old may work again: a proxy can refuse it for a moment.
                 self.config_entry.async_start_reauth(self.hass)
-                return  # new access data sets the entry up again
             except LedFxError as error:
                 self._show_unavailable(error)
             finally:
@@ -288,9 +294,11 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
 
     @callback
     def _show_unavailable(self, error: Exception) -> None:
-        """Show that LedFx is gone, and log it once."""
+        """Show that LedFx is gone, and log each reason once."""
         self.last_exception = error
+        if (reason := str(error)) not in self._reasons:
+            self._reasons.add(reason)
+            LOGGER.info("%s is unavailable: %s", self.name, reason)
         if self.last_update_success:
             self.last_update_success = False
-            LOGGER.info("%s is unavailable: %s", self.name, error)
             self.async_update_listeners()

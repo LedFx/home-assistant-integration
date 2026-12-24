@@ -8,6 +8,7 @@ from homeassistant.const import (
     CONF_IP_ADDRESS,
     CONF_PORT,
     CONF_TOKEN,
+    STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
 )
@@ -75,7 +76,35 @@ async def test_restart_of_ledfx(
         if device.name == "LedFx"
     )
     assert hub.sw_version == "3.1.0"
-    assert caplog.text.count("LedFx is unavailable") == 1
+    # Each reason once, however often it tries.
+    reasons = [line for line in caplog.messages if "LedFx is unavailable" in line]
+    assert len(reasons) == len(set(reasons)) >= 1
+
+
+@ends_a_websocket
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"id": None, "config_error": "Could not read it"}, "runs in safe mode"),
+        ({"id": "another"}, "Another LedFx answers"),
+    ],
+)
+async def test_log_says_why_it_does_not_come_back(
+    hass: HomeAssistant,
+    ledfx: FakeLedFx,
+    loaded: MockConfigEntry,
+    wait_for: Wait,
+    caplog: pytest.LogCaptureFixture,
+    change: dict[str, str | None],
+    reason: str,
+) -> None:
+    caplog.set_level(logging.INFO)
+    ledfx.system |= change
+    connections = ledfx.connections
+    await ledfx.hang_up()
+    await wait_for(lambda: ledfx.connections > connections + 3)
+    assert shelf(hass) == STATE_UNAVAILABLE
+    assert caplog.text.count(reason) == 1
 
 
 @ends_a_websocket
@@ -150,6 +179,12 @@ async def test_token_refused_later(
     await ledfx.hang_up()
     await wait_for(hass.config_entries.flow.async_progress)
     assert shelf(hass) == STATE_UNAVAILABLE
+    # A proxy can do that for a moment only. Then it follows LedFx's changes again.
+    ledfx.token = None
+    await wait_for(lambda: shelf(hass) == STATE_ON and loaded.runtime_data._changes)
+    ledfx.virtuals[SHELF]["active"] = False
+    await ledfx.tell("virtual", SHELF)
+    await wait_for(lambda: shelf(hass) == STATE_OFF)
 
 
 @pytest.fixture
