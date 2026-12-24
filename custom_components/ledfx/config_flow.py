@@ -294,7 +294,7 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
-            self._data[CONF_TOKEN] = user_input[CONF_TOKEN]
+            self._data[CONF_TOKEN] = user_input[CONF_TOKEN].strip()
             try:
                 await self._identify()
             except LedFxAuthError:

@@ -177,7 +177,7 @@ async def test_token_when_asked(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
     result = await answer(hass, result, {CONF_TOKEN: TOKEN})
     assert result["errors"] == {"base": "safe_mode"}
     ledfx.system["id"] = LEDFX_ID
-    result = await answer(hass, result, {CONF_TOKEN: TOKEN})
+    result = await answer(hass, result, {CONF_TOKEN: f" {TOKEN}\n"})  # as pasted
     assert result["data"] == data_for(ledfx, token=TOKEN)
 
 
