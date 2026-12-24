@@ -43,6 +43,7 @@ async def test_devices(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     }
     assert devices.keys() == {"LedFx", "Shelf", "Matrix"}
     assert devices["LedFx"].sw_version == "3.0.0"
+    assert devices["LedFx"].configuration_url == str(loaded.runtime_data.client.url)
     assert devices["Shelf"].via_device_id == devices["LedFx"].id
 
 

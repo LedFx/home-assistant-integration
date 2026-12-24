@@ -135,7 +135,7 @@ def _update_devices(hass: HomeAssistant, entry: LedFxConfigEntry) -> None:
         sw_version=coordinator.data.system["version"],
         configuration_url=(
             f"homeassistant://app/{entry.data[CONF_APP]}"
-            if CONF_APP in entry.data
+            if entry.data.get(CONF_APP)
             else coordinator.client.url
         ),
     )

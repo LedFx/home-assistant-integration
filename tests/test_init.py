@@ -311,3 +311,17 @@ async def test_trouble_with_reading_connects_anew(
     assert shelf(hass) == STATE_UNAVAILABLE
     ledfx.forbidden = None
     await wait_for(lambda: shelf(hass) == STATE_ON)
+
+
+async def test_page_of_the_app(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_APP: "local_ledfx"}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    urls = {
+        device.configuration_url
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+    }
+    assert "homeassistant://app/local_ledfx" in urls
