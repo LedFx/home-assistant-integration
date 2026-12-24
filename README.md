@@ -9,15 +9,25 @@ It needs **LedFx 3.0.0** and **Home Assistant 2026.11**, or newer. LedFx runs on
 in your network or as [an app of Home Assistant](https://github.com/LedFx/home-assistant-app).
 What LedFx tells Home Assistant stays in your network.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-1. In Home Assistant, open **Settings > Marketplace**.
-2. Search for **LedFx**. While it isn't in the catalog, add
-   `https://github.com/LedFx/home-assistant-integration` as a custom repository of the type
-   integration first.
-3. Select **Install**.
-4. The setup opens. If you closed it, go to **Settings > Devices & services**, select **Add
-   integration** and choose **LedFx**.
+1. Open LedFx in the Marketplace of your Home Assistant:
+
+   [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LedFx&repository=home-assistant-integration&category=integration)
+
+   If your Marketplace doesn't know LedFx yet, it offers to add it. For that it asks you to
+   connect a GitHub account.
+2. Select **Install**. The setup opens by itself.
+3. If you closed the setup, start it again:
+
+   [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ledfx)
+<!-- ha-marketplace:exclude-end -->
+
+## Setup
+
+The setup opens after the installation. To start it later, go to **Settings > Devices &
+services**, select **Add integration** and choose **LedFx**.
 
 If LedFx runs as an app of the same Home Assistant, the setup offers it, and you only
 confirm. Otherwise you enter where it runs:
@@ -194,6 +204,7 @@ no addresses and no token in it. Then
 If you uninstall only the LedFx app, the entry stays until you delete it. LedFx itself keeps
 its lights and scenes.
 
+<!-- ha-marketplace:exclude-start -->
 ## Working on it
 
 ```shell
@@ -204,9 +215,20 @@ uv run ruff check
 
 The tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`.
 
-For a release, set the version in `custom_components/ledfx/manifest.json` and make a GitHub
-release with that version as its tag. The Marketplace then offers it as an update.
+To release a version, such as 1.2.0:
 
-## Licence
+1. Set `"version": "1.2.0"` in `custom_components/ledfx/manifest.json`, on `main`.
+2. Wait until the checks of that commit are green.
+3. Make the release. Its tag is the version of the manifest, without a `v`, and its notes are
+   what people read before they update:
+
+   ```shell
+   gh release create 1.2.0 --title 1.2.0 --notes-file notes.md
+   ```
+
+The Marketplace offers it as an update a few hours later.
+<!-- ha-marketplace:exclude-end -->
+
+## License
 
 [GNU General Public License, version 3](LICENSE), as LedFx itself.
