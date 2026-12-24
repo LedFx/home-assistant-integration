@@ -245,6 +245,23 @@ async def test_diagnostics_have_no_secret(
         assert private not in text
 
 
+async def test_diagnostics_have_no_address_of_a_picture(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    ledfx: FakeLedFx,
+    entry: MockConfigEntry,
+    set_up: SetUp,
+) -> None:
+    address = "https://me:secret@example.org/cat.gif"
+    ledfx.virtuals[SHELF]["effect"]["config"] = {"image_location": address, "speed": 2}
+    ledfx.presets["rainbow"][1]["effect"]["config"] = {"image_source": address}
+    await set_up(entry)
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
+    assert "example.org" not in str(diagnostics)
+    config = diagnostics["ledfx"]["virtuals"][SHELF]["effect"]["config"]
+    assert config == {"image_location": "**REDACTED**", "speed": 2}
+
+
 async def test_token_is_never_logged(
     hass: HomeAssistant,
     ledfx: FakeLedFx,
