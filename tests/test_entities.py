@@ -1,0 +1,191 @@
+"""Tests of the other entities."""
+
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from .conftest import Wait
+from .fake_ledfx import LEDFX_ID, MATRIX, PARTY, SHELF, FakeLedFx
+
+pytestmark = pytest.mark.usefixtures("loaded")
+
+
+def value(hass: HomeAssistant, entity_id: str) -> str | None:
+    state = hass.states.get(entity_id)
+    return state.state if state else None
+
+
+async def test_which_entities_there_are(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    entities = er.async_entries_for_config_entry(er.async_get(hass), loaded.entry_id)
+    assert {entity.entity_id: entity.unique_id for entity in entities} == {
+        "binary_sensor.ledfx_sound": f"{LEDFX_ID}_sound",
+        "light.matrix": f"{LEDFX_ID}_{MATRIX}",
+        "light.shelf": f"{LEDFX_ID}_{SHELF}",
+        "scene.ledfx_party": f"{LEDFX_ID}_{PARTY}",
+        "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
+        "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
+        "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
+        "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
+    }
+
+
+async def test_devices(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    devices = {
+        device.name: device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), loaded.entry_id
+        )
+    }
+    assert devices.keys() == {"LedFx", "Shelf", "Matrix"}
+    assert devices["LedFx"].sw_version == "3.0.0"
+    assert devices["Shelf"].via_device_id == devices["LedFx"].id
+
+
+async def test_preset(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    assert value(hass, "select.shelf_preset") == "reset"
+    # A light without an effect has no presets.
+    assert value(hass, "select.matrix_preset") == STATE_UNAVAILABLE
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.shelf_preset", "option": "Cascade"},
+        blocking=True,
+    )
+    assert ledfx.changes() == [
+        (
+            "POST",
+            f"virtuals/{SHELF}/apply-preset",
+            {"type": "rainbow", "preset_id": "cascade"},
+        )
+    ]
+    assert value(hass, "select.shelf_preset") == "Cascade"
+
+
+async def test_new_preset(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    ledfx.presets["rainbow"].append(
+        {"id": "mine", "name": "Mine", "effect": {"type": "rainbow", "config": {}}}
+    )
+    ledfx.virtuals[SHELF]["matching_preset_id"] = "mine"
+    # LedFx names only the effect type, and no light.
+    await ledfx.tell("preset", "rainbow")
+    await wait_for(lambda: value(hass, "select.shelf_preset") == "Mine")
+
+
+async def test_sound_input(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    assert value(hass, "select.ledfx_sound_input") == STATE_UNKNOWN
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.ledfx_sound_input", "option": "Line in"},
+        blocking=True,
+    )
+    assert ledfx.changes() == [
+        ("PATCH", "config", {"audio": {"audio_device_id": "inp_4caf6d9439"}})
+    ]
+    assert value(hass, "select.ledfx_sound_input") == "Line in"
+
+
+async def test_sound(hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait) -> None:
+    assert value(hass, "binary_sensor.ledfx_sound") == STATE_UNKNOWN
+    ledfx.audio["state"] = "running"
+    await ledfx.tell("audio_device")
+    await wait_for(lambda: value(hass, "binary_sensor.ledfx_sound") == STATE_ON)
+    ledfx.audio["state"] = "silent"
+    await ledfx.tell("audio_device")
+    await wait_for(lambda: value(hass, "binary_sensor.ledfx_sound") == STATE_OFF)
+
+
+async def test_all_lights(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    assert value(hass, "switch.ledfx_all_lights") == STATE_ON
+    for action, off, shown in (
+        ("turn_off", True, STATE_OFF),
+        ("turn_on", False, STATE_ON),
+    ):
+        await hass.services.async_call(
+            "switch", action, {"entity_id": "switch.ledfx_all_lights"}, blocking=True
+        )
+        assert ledfx.changes() == [("PATCH", "system", {"lights_off": off})]
+        assert value(hass, "switch.ledfx_all_lights") == shown
+
+
+async def activate_party(hass: HomeAssistant) -> None:
+    await hass.services.async_call(
+        "scene", "turn_on", {"entity_id": "scene.ledfx_party"}, blocking=True
+    )
+
+
+async def test_scene(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    await activate_party(hass)
+    assert ledfx.changes() == [("POST", f"scenes/{PARTY}/activate", None)]
+
+
+async def test_scene_that_could_not_set_a_light(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    ledfx.not_set = [
+        {"virtual_id": SHELF, "reason": "The effect is gone."},
+        {"virtual_id": "vrt_gone", "reason": "The light is gone."},
+    ]
+    with pytest.raises(
+        HomeAssistantError, match=r"Shelf: The effect is gone\.; The light is gone"
+    ):
+        await activate_party(hass)
+
+
+async def test_new_renamed_and_deleted(
+    hass: HomeAssistant, ledfx: FakeLedFx, loaded: MockConfigEntry, wait_for: Wait
+) -> None:
+    def names() -> set[str | None]:
+        return {
+            device.name
+            for device in dr.async_entries_for_config_entry(
+                dr.async_get(hass), loaded.entry_id
+            )
+        }
+
+    # New ones
+    ledfx.virtuals["vrt_new"] = {
+        **ledfx.virtuals[MATRIX],
+        "id": "vrt_new",
+        "name": "Lamp",
+    }
+    ledfx.scenes["scn_new"] = {"id": "scn_new", "name": "Calm"}
+    await ledfx.tell("virtual", "vrt_new")
+    await ledfx.tell("scene")
+    await wait_for(
+        lambda: value(hass, "light.lamp") and value(hass, "scene.ledfx_calm")
+    )
+
+    # Another name, the same entity
+    ledfx.virtuals["vrt_new"]["name"] = "Floor lamp"
+    ledfx.scenes["scn_new"]["name"] = "Quiet"
+    await ledfx.tell("virtual", "vrt_new")
+    await ledfx.tell("scene", "scn_new")
+    await wait_for(lambda: "Floor lamp" in names())
+    assert value(hass, "light.lamp") == STATE_OFF
+    calm = hass.states.get("scene.ledfx_calm")
+    assert calm is not None and calm.name == "LedFx Quiet"
+
+    # Gone
+    del ledfx.virtuals["vrt_new"], ledfx.scenes["scn_new"]
+    await ledfx.tell("virtual", "vrt_new")
+    await ledfx.tell("scene", "scn_new")
+    await wait_for(lambda: "Floor lamp" not in names())
+    await wait_for(lambda: not value(hass, "scene.ledfx_calm"))
+    assert value(hass, "light.lamp") is None
+    assert value(hass, "select.lamp_preset") is None
+
+
+async def test_helpers_of_an_effect_are_not_shown(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    ledfx.virtuals[MATRIX]["name"] = "Matrix-mask"
+    await ledfx.tell("virtual")  # all of them
+    await wait_for(lambda: value(hass, "light.matrix") is None)

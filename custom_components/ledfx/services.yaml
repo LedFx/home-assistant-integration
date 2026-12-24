@@ -1,0 +1,26 @@
+set_effect:
+  target:
+    entity:
+      integration: ledfx
+      domain: light
+  fields:
+    effect:
+      example: Rainbow
+      selector:
+        text:
+    preset:
+      example: Cascade
+      selector:
+        text:
+    settings:
+      example: '{"speed": 2}'
+      selector:
+        object:
+    restore_after:
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 86400
+          mode: box
+          unit_of_measurement: s

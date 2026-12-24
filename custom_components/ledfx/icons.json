@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "light": {
+      "light": {
+        "default": "mdi:led-strip-variant"
+      }
+    },
+    "scene": {
+      "scene": {
+        "default": "mdi:palette"
+      }
+    },
+    "select": {
+      "preset": {
+        "default": "mdi:tune-variant"
+      },
+      "sound_input": {
+        "default": "mdi:microphone"
+      }
+    },
+    "switch": {
+      "all_lights": {
+        "default": "mdi:lightbulb-group",
+        "state": {
+          "off": "mdi:lightbulb-group-off"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_effect": {
+      "service": "mdi:auto-fix"
+    }
+  }
+}
