@@ -1,0 +1,208 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This LedFx is already set up.",
+      "another_ledfx": "This is another LedFx than before. Add it as a new one instead.",
+      "cannot_connect": "Could not connect to LedFx: {reason}",
+      "invalid_auth": "The LedFx app refuses its own access token. Restart the app.",
+      "refused": "LedFx refused: {reason}",
+      "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
+      "same_id": "The LedFx at {new} has the same id as the one at {known}. That happens when the settings of one were copied to the other. To give one of them a new id, stop it, remove the line \"instance_id\" from its config.json, and start it again.",
+      "too_old": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
+    },
+    "error": {
+      "cannot_connect": "Could not connect to LedFx: {reason}",
+      "certificate_not_trusted": "The certificate of this LedFx can't be trusted. If you have your own authority, enter its certificate under HTTPS.",
+      "invalid_auth": "LedFx refuses this access token.",
+      "invalid_certificate": "The certificate of the authority can't be read. Paste the whole text, from BEGIN CERTIFICATE to END CERTIFICATE.",
+      "invalid_host": "This is not a host name or an IP address.",
+      "refused": "LedFx refused: {reason}",
+      "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
+      "too_old": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
+    },
+    "step": {
+      "app_confirm": {
+        "description": "Do you want to add the lights and scenes of the LedFx app?",
+        "title": "LedFx"
+      },
+      "app_replaces_mqtt": {
+        "description": "Do you want to add the lights and scenes of the LedFx app? The lights that LedFx showed here through MQTT go away, and automations that use them need the new lights.",
+        "title": "LedFx"
+      },
+      "manual": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The IP address or the name of the computer that LedFx runs on.",
+          "port": "The port of LedFx's own page, usually 8888."
+        },
+        "description": "Enter where LedFx runs. It needs LedFx 3.0.0 or newer.",
+        "sections": {
+          "https": {
+            "data": {
+              "ca_certificate": "Certificate authority",
+              "ssl": "Connect over HTTPS",
+              "verify_ssl": "Check the certificate"
+            },
+            "data_description": {
+              "ca_certificate": "Paste the certificate of your own authority here (PEM text), if you have one. Only certificates from it are then accepted.",
+              "ssl": "For a LedFx with a certificate, or behind a proxy that has one. The port is then usually 8443 or 443.",
+              "verify_ssl": "Turn this off only for a certificate that LedFx made itself. Somebody in your network could then pretend to be LedFx."
+            },
+            "name": "HTTPS"
+          }
+        },
+        "title": "Connect to LedFx"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "The IP address or the name of the computer that LedFx runs on.",
+          "port": "The port of LedFx's own page, usually 8888."
+        },
+        "description": "Enter where LedFx runs now.",
+        "sections": {
+          "https": {
+            "data": {
+              "ca_certificate": "Certificate authority",
+              "ssl": "Connect over HTTPS",
+              "verify_ssl": "Check the certificate"
+            },
+            "data_description": {
+              "ca_certificate": "Paste the certificate of your own authority here (PEM text), if you have one. Only certificates from it are then accepted.",
+              "ssl": "For a LedFx with a certificate, or behind a proxy that has one. The port is then usually 8443 or 443.",
+              "verify_ssl": "Turn this off only for a certificate that LedFx made itself. Somebody in your network could then pretend to be LedFx."
+            },
+            "name": "HTTPS"
+          }
+        },
+        "title": "Change the address of LedFx"
+      },
+      "token": {
+        "data": {
+          "token": "Access token"
+        },
+        "data_description": {
+          "token": "Sent with each request as a bearer token. What stands in front of LedFx has it, as LedFx has no login of its own."
+        },
+        "description": "The LedFx at {host} asks for an access token, or refuses the one it got. If LedFx runs as an app of Home Assistant, restart that app instead: it then sends a new token by itself.",
+        "title": "Access token"
+      },
+      "user": {
+        "description": "LedFx runs as an app of this Home Assistant.",
+        "menu_options": {
+          "app": "Use the app",
+          "manual": "Enter the address of another LedFx"
+        },
+        "title": "Which LedFx?"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "preset": {
+        "name": "Preset",
+        "state": {
+          "reset": "Default"
+        }
+      },
+      "sound_input": {
+        "name": "Sound input"
+      }
+    },
+    "switch": {
+      "all_lights": {
+        "name": "All lights"
+      }
+    }
+  },
+  "exceptions": {
+    "already_set_up": {
+      "message": "This LedFx is set up twice. Delete this entry."
+    },
+    "another_ledfx": {
+      "message": "Another LedFx answers at this address. Reconfigure the entry if LedFx has moved."
+    },
+    "cannot_connect": {
+      "message": "Could not connect to LedFx: {reason}"
+    },
+    "invalid_auth": {
+      "message": "LedFx refuses the access token."
+    },
+    "invalid_certificate": {
+      "message": "The certificate of the authority can't be read. Reconfigure the entry to enter it again."
+    },
+    "no_effect_runs": {
+      "message": "The light runs no effect. Say which one to start."
+    },
+    "refused": {
+      "message": "LedFx refused: {reason}"
+    },
+    "safe_mode": {
+      "message": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that."
+    },
+    "scene_not_complete": {
+      "message": "LedFx could not set every light of the scene {scene}. {lights}"
+    },
+    "too_old": {
+      "message": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
+    },
+    "unknown_effect": {
+      "message": "This light has no effect {effect}."
+    },
+    "unknown_preset": {
+      "message": "The effect has no preset {preset}."
+    }
+  },
+  "issues": {
+    "lights_twice": {
+      "fix_flow": {
+        "abort": {
+          "cannot_connect": "LedFx doesn't answer. Try again when it runs.",
+          "kept_both": "Both stay. You find this under the ignored repairs."
+        },
+        "step": {
+          "init": {
+            "description": "The lights of {name} come to Home Assistant through this integration and through LedFx's own MQTT connection. Keep one of them. If you delete the MQTT connection, automations that use its lights need the new ones. To keep MQTT, delete this integration instead.",
+            "menu_options": {
+              "delete_mqtt": "Delete the MQTT connection",
+              "keep_both": "Keep both, and don't ask again"
+            },
+            "title": "Lights shown twice"
+          }
+        }
+      },
+      "title": "Home Assistant shows the lights of LedFx twice"
+    }
+  },
+  "services": {
+    "set_effect": {
+      "description": "Starts an effect on a light, with a preset or settings of your choice, or changes settings of the effect that runs.",
+      "fields": {
+        "effect": {
+          "description": "The name of the effect. Leave it out to keep the one that runs.",
+          "name": "Effect"
+        },
+        "preset": {
+          "description": "The name of a preset of that effect.",
+          "name": "Preset"
+        },
+        "restore_after": {
+          "description": "After how many seconds the light goes back to what it showed before.",
+          "name": "Restore after"
+        },
+        "settings": {
+          "description": "Settings of the effect, as LedFx's API names them. They come on top of the preset.",
+          "name": "Settings"
+        }
+      },
+      "name": "Set effect"
+    }
+  },
+  "title": "LedFx"
+}
