@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from http import HTTPStatus
 import json
 import os
-from ssl import SSLContext
+from ssl import SSLContext, SSLError
 from typing import Any, Final, Literal, NotRequired, Self, TypedDict
 
 from aiohttp import (
@@ -531,6 +531,10 @@ class LedFxClient:
 
 def _reason(error: Exception) -> str:
     """Return what went wrong. Some errors, such as a timeout, have no text."""
+    if isinstance(error, ClientConnectorError) and isinstance(error.os_error, SSLError):
+        # Its number is none of the system's. The other end mostly speaks HTTP.
+        why = str(error.os_error.reason).replace("_", " ").lower()
+        return f"HTTPS doesn't work at this port ({why})"
     if isinstance(error, ClientConnectorError) and (number := error.os_error.errno):
         return os.strerror(number) if number > 0 else str(error.strerror)
     return str(error) or type(error).__name__

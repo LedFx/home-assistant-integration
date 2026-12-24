@@ -215,6 +215,19 @@ async def test_https_with_any_certificate(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
+async def test_https_at_a_port_without_it(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    form = form_for(ledfx, https={"ssl": True, "verify_ssl": True})
+    result = await answer(hass, await start(hass), form)
+    assert result["errors"] == {"base": "cannot_connect"}
+    placeholders = result["description_placeholders"]
+    assert placeholders is not None
+    assert placeholders["reason"] == (
+        "HTTPS doesn't work at this port (wrong version number)"
+    )
+
+
 # From the app
 
 
