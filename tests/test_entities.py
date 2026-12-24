@@ -214,9 +214,14 @@ async def test_new_renamed_and_deleted(
     assert value(hass, "select.lamp_preset") is None
 
 
-async def test_helpers_of_an_effect_are_not_shown(
+async def test_every_light_shows_whatever_its_name(
     hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
 ) -> None:
-    ledfx.virtuals[MATRIX]["name"] = "Matrix-mask"
+    # LedFx's MQTT leaves out what ends so.
+    ledfx.virtuals["vrt_tv"] = {
+        **ledfx.virtuals[MATRIX],
+        "id": "vrt_tv",
+        "name": "TV-background",
+    }
     await ledfx.tell("virtual")  # all of them
-    await wait_for(lambda: value(hass, "light.matrix") is None)
+    await wait_for(lambda: value(hass, "light.tv_background"))

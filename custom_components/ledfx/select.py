@@ -25,7 +25,7 @@ async def async_setup_entry(
     async_follow(
         entry,
         async_add_entities,
-        lambda data: data.lights,
+        lambda data: data.virtuals,
         lambda virtual_id: LedFxPreset(entry.runtime_data, virtual_id),
     )
 

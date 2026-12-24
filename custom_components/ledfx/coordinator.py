@@ -50,9 +50,6 @@ _RESOURCES: Final = frozenset(
         "virtual",
     }
 )
-# The lights that an effect of LedFx makes for itself. LedFx leaves them out of
-# its MQTT too.
-_HELPERS_OF_EFFECTS: Final = ("-background", "-mask", "-foreground")
 
 type LedFxConfigEntry = ConfigEntry[LedFxCoordinator]
 
@@ -69,15 +66,6 @@ class LedFxData:
     colors: dict[str, str]  # values by id
     audio: Audio
     mqtt_ids: list[str]  # LedFx's connections to Home Assistant through MQTT
-
-    @property
-    def lights(self) -> dict[str, Virtual]:
-        """The virtuals that Home Assistant shows."""
-        return {
-            virtual_id: virtual
-            for virtual_id, virtual in self.virtuals.items()
-            if not virtual["name"].endswith(_HELPERS_OF_EFFECTS)
-        }
 
 
 def _running(virtuals: Iterable[Virtual]) -> set[str]:

@@ -120,7 +120,7 @@ def _update_devices(hass: HomeAssistant, entry: LedFxConfigEntry) -> None:
     coordinator.hub_device_id = hub.id
     names = {
         (DOMAIN, light_identifier(coordinator, virtual_id)): virtual["name"]
-        for virtual_id, virtual in coordinator.data.lights.items()
+        for virtual_id, virtual in coordinator.data.virtuals.items()
     }
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if device.id == hub.id:
