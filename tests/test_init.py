@@ -23,7 +23,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 from custom_components.ledfx import coordinator
 from custom_components.ledfx.const import CONF_APP, DOMAIN
 
-from .conftest import Wait, data_for, ends_a_websocket
+from .conftest import SetUp, Wait, data_for, ends_a_websocket
 from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
 
 
@@ -179,10 +179,9 @@ def foreign_entry(hass: HomeAssistant, ledfx: FakeLedFx) -> MockConfigEntry:
 
 
 async def test_entry_of_another_integration(
-    hass: HomeAssistant, foreign_entry: MockConfigEntry
+    hass: HomeAssistant, foreign_entry: MockConfigEntry, set_up: SetUp
 ) -> None:
-    assert await hass.config_entries.async_setup(foreign_entry.entry_id)
-    await hass.async_block_till_done()
+    await set_up(foreign_entry)
     assert (foreign_entry.version, foreign_entry.unique_id) == (2, LEDFX_ID)
     assert foreign_entry.options == {}
     entities = er.async_entries_for_config_entry(
@@ -197,12 +196,13 @@ async def test_diagnostics_have_no_secret(
     hass_client: ClientSessionGenerator,
     ledfx: FakeLedFx,
     entry: MockConfigEntry,
+    set_up: SetUp,
 ) -> None:
     ledfx.token = TOKEN
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_TOKEN: TOKEN, CONF_APP: "local_ledfx"}
     )
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    await set_up(entry)
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diagnostics["ledfx"]["system"]["version"] == "3.0.0"
     text = str(diagnostics)
@@ -214,13 +214,14 @@ async def test_token_is_never_logged(
     hass: HomeAssistant,
     ledfx: FakeLedFx,
     entry: MockConfigEntry,
+    set_up: SetUp,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.DEBUG)
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_TOKEN: TOKEN}
     )
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    await set_up(entry)
     await ledfx.stop()
     await entry.runtime_data.async_refresh()
     assert TOKEN not in caplog.text
@@ -249,11 +250,13 @@ async def test_trouble_with_reading_connects_anew(
     await wait_for(lambda: shelf(hass) == STATE_ON)
 
 
-async def test_page_of_the_app(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+async def test_page_of_the_app(
+    hass: HomeAssistant, entry: MockConfigEntry, set_up: SetUp
+) -> None:
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_APP: "local_ledfx"}
     )
-    assert await hass.config_entries.async_setup(entry.entry_id)
+    await set_up(entry)
     urls = {
         device.configuration_url
         for device in dr.async_entries_for_config_entry(

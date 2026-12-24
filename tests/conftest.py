@@ -20,6 +20,7 @@ from custom_components.ledfx.const import CONF_APP, CONF_CA_CERTIFICATE, DOMAIN
 from .fake_ledfx import LEDFX_ID, FakeLedFx
 
 Wait = Callable[[Callable[[], object]], Awaitable[None]]
+SetUp = Callable[[MockConfigEntry], Awaitable[None]]
 
 # aiohttp starts the timer of its heartbeat once more for the answer to a close.
 ends_a_websocket = pytest.mark.parametrize("expected_lingering_timers", [True])
@@ -63,12 +64,20 @@ def entry(hass: HomeAssistant, ledfx: FakeLedFx) -> MockConfigEntry:
 
 
 @pytest.fixture
-async def loaded(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, wait_for: Wait
-) -> MockConfigEntry:
+def set_up(hass: HomeAssistant, wait_for: Wait) -> SetUp:
+    """Set an entry up, and wait until it follows LedFx."""
+
+    async def set_up(entry: MockConfigEntry) -> None:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for(lambda: entry.runtime_data._changes)
+
+    return set_up
+
+
+@pytest.fixture
+async def loaded(entry: MockConfigEntry, set_up: SetUp) -> MockConfigEntry:
     """An entry that is set up and follows LedFx."""
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await wait_for(lambda: entry.runtime_data._changes)
+    await set_up(entry)
     return entry
 
 
