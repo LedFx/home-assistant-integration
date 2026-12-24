@@ -1,0 +1,308 @@
+"""Keeps what Home Assistant shows of a LedFx up to date."""
+
+import asyncio
+from collections import defaultdict
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass, replace
+from datetime import timedelta
+from typing import Final, override
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+)
+
+from .api import (
+    Audio,
+    Changes,
+    EffectType,
+    LedFxAuthError,
+    LedFxClient,
+    LedFxError,
+    LedFxTooOldError,
+    LedFxUnreachableError,
+    Notice,
+    Preset,
+    Scene,
+    System,
+    Virtual,
+)
+from .const import DOMAIN, LOGGER, MINIMUM_LEDFX
+
+# LedFx tells of each change. This is for what might get lost all the same.
+_SAFETY_NET: Final = timedelta(minutes=15)
+_RECONNECT_AFTER_SECONDS: Final = 1.0
+_RECONNECT_AFTER_AT_MOST_SECONDS: Final = 60.0
+
+_RESOURCES: Final = frozenset(
+    {
+        "audio_device",
+        "color",
+        "effect",
+        "integration",
+        "preset",
+        "scene",
+        "schema",
+        "system",
+        "virtual",
+    }
+)
+# The lights that an effect of LedFx makes for itself. LedFx leaves them out of
+# its MQTT too.
+_HELPERS_OF_EFFECTS: Final = ("-background", "-mask", "-foreground")
+
+type LedFxConfigEntry = ConfigEntry[LedFxCoordinator]
+
+
+@dataclass(frozen=True, kw_only=True)
+class LedFxData:
+    """What LedFx said last."""
+
+    system: System
+    virtuals: dict[str, Virtual]
+    scenes: dict[str, Scene]
+    effect_types: dict[str, EffectType]
+    presets: dict[str, list[Preset]]  # by the effect types that lights run
+    colors: dict[str, str]  # values by id
+    audio: Audio
+    mqtt_ids: list[str]  # LedFx's connections to Home Assistant through MQTT
+
+    @property
+    def lights(self) -> dict[str, Virtual]:
+        """The virtuals that Home Assistant shows."""
+        return {
+            virtual_id: virtual
+            for virtual_id, virtual in self.virtuals.items()
+            if not virtual["name"].endswith(_HELPERS_OF_EFFECTS)
+        }
+
+
+def _running(virtuals: Iterable[Virtual]) -> set[str]:
+    """Return the effect types that virtuals run."""
+    return {effect["type"] for virtual in virtuals if (effect := virtual["effect"])}
+
+
+class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
+    """Reads LedFx once, and then what it says has changed."""
+
+    config_entry: LedFxConfigEntry
+
+    def __init__(
+        self, hass: HomeAssistant, entry: LedFxConfigEntry, client: LedFxClient
+    ) -> None:
+        """Set up the coordinator."""
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=entry,
+            name=entry.title,
+            update_interval=_SAFETY_NET,
+        )
+        self.client = client
+        self.hub_device_id = ""  # the device of LedFx itself, from the setup on
+        # Held to read, so that an older answer never replaces a newer one.
+        self._reading = asyncio.Lock()
+        self._to_read: list[Notice] = []
+        self._reader: asyncio.Task[None] | None = None
+        self._changes: Changes | None = None  # while connected
+
+    @override
+    async def _async_update_data(self) -> LedFxData:
+        """Read everything."""
+        async with self._reading:
+            try:
+                return await self._read_all()
+            except LedFxAuthError as error:
+                raise ConfigEntryAuthFailed(
+                    translation_domain=DOMAIN, translation_key="invalid_auth"
+                ) from error
+            except LedFxTooOldError as error:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="too_old",
+                    translation_placeholders={
+                        "version": error.version,
+                        "minimum": MINIMUM_LEDFX,
+                    },
+                ) from error
+            except LedFxError as error:
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="cannot_connect",
+                    translation_placeholders={"reason": str(error)},
+                ) from error
+
+    async def _read_all(self) -> LedFxData:
+        system = await self._read_system()
+        virtuals, scenes, effect_types, colors, audio, mqtt_ids = await asyncio.gather(
+            self.client.virtuals(),
+            self.client.scenes(),
+            self.client.effect_types(),
+            self.client.colors(),
+            self.client.audio(),
+            self.client.mqtt_ids(),
+        )
+        return LedFxData(
+            system=system,
+            virtuals={virtual["id"]: virtual for virtual in virtuals},
+            scenes={scene["id"]: scene for scene in scenes},
+            effect_types={effect["type"]: effect for effect in effect_types},
+            presets=await self._read_presets(_running(virtuals)),
+            colors={color["id"]: color["value"] for color in colors},
+            audio=audio,
+            mqtt_ids=mqtt_ids,
+        )
+
+    async def _read_system(self) -> System:
+        """Read LedFx itself, and make sure that it is the right one."""
+        system = await self.client.system()
+        if system["id"] is None:
+            # Its lists are empty then, so nothing here may be deleted for it.
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="safe_mode")
+        # An entry of another integration for LedFx gets its id at the setup.
+        if self.config_entry.unique_id not in (None, system["id"]):
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="another_ledfx"
+            )
+        return system
+
+    async def _read_presets(
+        self, effect_types: Iterable[str]
+    ) -> dict[str, list[Preset]]:
+        ordered = sorted(effect_types)
+        presets = await asyncio.gather(*map(self.client.presets, ordered))
+        return dict(zip(ordered, presets, strict=True))
+
+    async def _read_virtuals(self, ids: Collection[str | None]) -> dict[str, Virtual]:
+        """Read some virtuals again, or all of them if an id is None."""
+        named = [virtual_id for virtual_id in ids if virtual_id is not None]
+        if len(named) < len(ids):
+            return {virtual["id"]: virtual for virtual in await self.client.virtuals()}
+        read = await asyncio.gather(*map(self.client.virtual, named))
+        virtuals = dict(self.data.virtuals)
+        for virtual_id, virtual in zip(named, read, strict=True):
+            if virtual is None:
+                virtuals.pop(virtual_id, None)
+            else:
+                virtuals[virtual_id] = virtual
+        return virtuals
+
+    async def _read_changed(self, notices: Collection[Notice]) -> LedFxData:
+        """Read again what notices name."""
+        changed: defaultdict[str, set[str | None]] = defaultdict(set)
+        for notice in notices:
+            changed[notice["resource"]].add(notice["id"])
+        data = self.data
+        if "system" in changed:
+            data = replace(data, system=await self._read_system())
+        if changed.keys() & {"effect", "schema"}:
+            types = await self.client.effect_types()
+            data = replace(data, effect_types={kind["type"]: kind for kind in types})
+        if "color" in changed:
+            colors = await self.client.colors()
+            data = replace(
+                data, colors={color["id"]: color["value"] for color in colors}
+            )
+        if "audio_device" in changed:
+            data = replace(data, audio=await self.client.audio())
+        if "scene" in changed:
+            scenes = await self.client.scenes()
+            data = replace(data, scenes={scene["id"]: scene for scene in scenes})
+        if "integration" in changed:
+            data = replace(data, mqtt_ids=await self.client.mqtt_ids())
+        # A changed preset is named by its effect type, and has no notice for the
+        # lights that show it.
+        virtual_ids = changed["virtual"] | {
+            virtual["id"]
+            for virtual in data.virtuals.values()
+            if virtual["effect"] and virtual["effect"]["type"] in changed["preset"]
+        }
+        if virtual_ids:
+            data = replace(data, virtuals=await self._read_virtuals(virtual_ids))
+        running = _running(data.virtuals.values())
+        to_read = running & changed["preset"] | running - data.presets.keys()
+        return replace(
+            data,
+            presets={
+                effect_type: presets
+                for effect_type, presets in data.presets.items()
+                if effect_type in running
+            }
+            | await self._read_presets(to_read),
+        )
+
+    async def async_refresh_virtual(self, virtual_id: str) -> None:
+        """Show what a command did, without waiting for LedFx's notice."""
+        await self._async_read_again(
+            [Notice(resource="virtual", id=virtual_id, change="changed")]
+        )
+
+    async def async_refresh_resource(self, resource: str) -> None:
+        """Show what a command did, without waiting for LedFx's notice."""
+        await self._async_read_again(
+            [Notice(resource=resource, id=None, change="changed")]
+        )
+
+    async def _async_read_again(self, notices: Collection[Notice]) -> None:
+        async with self._reading:
+            try:
+                data = await self._read_changed(notices)
+            except (LedFxError, UpdateFailed) as error:
+                self._show_unavailable(error)
+                if self._changes:
+                    # async_listen then connects anew, and reads everything.
+                    await self._changes.close()
+                return
+            self.async_set_updated_data(data)
+
+    async def async_listen(self) -> None:
+        """Follow LedFx's changes, and connect again whenever that ends."""
+        wait = _RECONNECT_AFTER_SECONDS
+        while True:
+            try:
+                async with self.client.changes(_RESOURCES) as changes:
+                    # Whatever changed before the subscription.
+                    await self.async_refresh()
+                    if not self.last_update_success:
+                        raise LedFxUnreachableError(str(self.last_exception))
+                    wait = _RECONNECT_AFTER_SECONDS
+                    self._changes = changes
+                    async for notices in changes:
+                        self._read_soon(notices)
+                raise LedFxUnreachableError("The connection ended")
+            except LedFxAuthError as error:
+                self._show_unavailable(error)
+                self.config_entry.async_start_reauth(self.hass)
+                return  # new access data sets the entry up again
+            except LedFxError as error:
+                self._show_unavailable(error)
+            finally:
+                self._changes = None
+            await asyncio.sleep(wait)
+            wait = min(wait * 2, _RECONNECT_AFTER_AT_MOST_SECONDS)
+
+    @callback
+    def _read_soon(self, notices: Collection[Notice]) -> None:
+        """Read again what changed. What changes meanwhile is read together."""
+        self._to_read.extend(notices)
+        if self._reader is None or self._reader.done():
+            self._reader = self.config_entry.async_create_background_task(
+                self.hass, self._read_noticed(), f"{self.name} reads changes"
+            )
+
+    async def _read_noticed(self) -> None:
+        while self._to_read:
+            notices, self._to_read = self._to_read, []
+            await self._async_read_again(notices)
+
+    @callback
+    def _show_unavailable(self, error: Exception) -> None:
+        """Show that LedFx is gone, and log it once."""
+        self.last_exception = error
+        if self.last_update_success:
+            self.last_update_success = False
+            LOGGER.info("%s is unavailable: %s", self.name, error)
+            self.async_update_listeners()
