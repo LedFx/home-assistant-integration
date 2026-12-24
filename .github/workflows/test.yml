@@ -1,0 +1,58 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # Home Assistant changes without us
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest that hacs.json allows, and the newest.
+        homeassistant: ["==2026.11.*", ">=2026.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install Home Assistant, with what it was released with
+        run: |
+          uv venv --python 3.14
+          uv pip install "homeassistant$VERSION"
+          constraints=$(.venv/bin/python -c "import homeassistant; print(homeassistant.__path__[0])")
+          uv pip install --group dev "homeassistant$VERSION" "pytest-homeassistant$VERSION" \
+            --constraint "$constraints/package_constraints.txt"
+        env:
+          VERSION: ${{ matrix.homeassistant }}
+      - run: .venv/bin/pytest -n auto --cov=custom_components.ledfx --cov-fail-under=95
+      - run: .venv/bin/mypy
+        if: startsWith(matrix.homeassistant, '>=')
+      - run: .venv/bin/ruff check
+      - run: .venv/bin/ruff format --check
+
+  hassfest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
+
+  marketplace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: integration
