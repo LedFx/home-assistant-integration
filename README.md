@@ -57,7 +57,9 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 | Preset | The preset of the effect that runs |
 
 If the effect Blender mixes a light into another one when Home Assistant first sees it,
-its entities come disabled, and you can enable them.
+its entities come disabled, and you can enable them. If you set up the Blender later,
+disable the entities of the lights that it mixes: if Home Assistant turns those off, the
+Blender's picture stands still.
 
 LedFx itself is a device too:
 
@@ -140,7 +142,8 @@ automation:
 ```
 
 The second one turns off the lights themselves, not **All lights**, so that the doorbell
-can still make the strip red.
+can still make the strip red. While **All lights** is off, an automation stops at the step
+that starts a light of LedFx. With `continue_on_error: true` on that step, the rest runs.
 
 ## Coming from MQTT
 
