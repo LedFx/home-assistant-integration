@@ -1,0 +1,33 @@
+name: Something doesn't work
+description: Tell us what went wrong with LedFx in Home Assistant
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: If you can make it happen again, say how.
+    validations:
+      required: true
+  - type: input
+    id: ledfx
+    attributes:
+      label: Version of LedFx
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: input
+    id: homeassistant
+    attributes:
+      label: Version of Home Assistant
+      description: In Home Assistant, under **Settings > About**.
+      placeholder: "2026.12.3"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Under **Settings > Devices & services > LedFx**, open the menu of the entry, select
+        **Download diagnostics** and drop the file here. It has no addresses and no token in
+        it. If the setup doesn't work, paste what the log of Home Assistant says about LedFx.
