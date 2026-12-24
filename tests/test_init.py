@@ -8,7 +8,6 @@ from homeassistant.const import (
     CONF_IP_ADDRESS,
     CONF_PORT,
     CONF_TOKEN,
-    STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
 )
@@ -22,7 +21,7 @@ from pytest_homeassistant.components.diagnostics import (
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.ledfx import coordinator
-from custom_components.ledfx.const import CONF_APP, CONF_CA_CERTIFICATE, DOMAIN
+from custom_components.ledfx.const import CONF_APP, DOMAIN
 
 from .conftest import Wait, data_for, ends_a_websocket
 from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
@@ -153,17 +152,6 @@ async def test_token_refused_later(
     assert shelf(hass) == STATE_UNAVAILABLE
 
 
-async def test_certificate_that_can_not_be_read(
-    hass: HomeAssistant, entry: MockConfigEntry
-) -> None:
-    hass.config_entries.async_update_entry(
-        entry, data={**entry.data, CONF_CA_CERTIFICATE: "nonsense"}
-    )
-    await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    assert entry.error_reason_translation_key == "invalid_certificate"
-
-
 @pytest.fixture
 def foreign_entry(hass: HomeAssistant, ledfx: FakeLedFx) -> MockConfigEntry:
     """An entry as other integrations for LedFx make them."""
@@ -204,14 +192,6 @@ async def test_entry_of_another_integration(
     assert shelf(hass) == STATE_ON
 
 
-async def test_entry_of_another_integration_for_a_known_ledfx(
-    hass: HomeAssistant, loaded: MockConfigEntry, foreign_entry: MockConfigEntry
-) -> None:
-    await hass.config_entries.async_setup(foreign_entry.entry_id)
-    assert foreign_entry.state is ConfigEntryState.SETUP_ERROR
-    assert foreign_entry.error_reason_translation_key == "already_set_up"
-
-
 async def test_diagnostics_have_no_secret(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -246,14 +226,6 @@ async def test_token_is_never_logged(
     assert TOKEN not in caplog.text
 
 
-async def test_entry_of_a_later_version(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
-) -> None:
-    hass.config_entries.async_update_entry(entry, minor_version=2)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    assert entry.unique_id == LEDFX_ID
-
-
 async def test_ledfx_lists_home_assistant_among_its_clients(
     ledfx: FakeLedFx, loaded: MockConfigEntry
 ) -> None:
@@ -264,42 +236,6 @@ async def test_ledfx_lists_home_assistant_among_its_clients(
         "name": f"Home Assistant {client_id[:8]}",
         "client_type": "controller",
     }
-
-
-async def test_it_works_when_ledfx_refuses_the_name(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, wait_for: Wait
-) -> None:
-    ledfx.refused = "join_clients"
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await wait_for(lambda: entry.runtime_data._changes)
-    ledfx.virtuals[SHELF]["active"] = False
-    await ledfx.tell("virtual", SHELF)
-    await wait_for(lambda: shelf(hass) == STATE_OFF)
-
-
-@ends_a_websocket
-async def test_websocket_that_tells_of_nothing(
-    hass: HomeAssistant,
-    ledfx: FakeLedFx,
-    entry: MockConfigEntry,
-    wait_for: Wait,
-) -> None:
-    ledfx.refused = "subscribe_changes"
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await wait_for(lambda: shelf(hass) == STATE_UNAVAILABLE)
-    ledfx.refused = ""
-    await wait_for(lambda: shelf(hass) == STATE_ON)
-
-
-async def test_messages_of_later_versions_are_ignored(
-    hass: HomeAssistant, ledfx: FakeLedFx, loaded: MockConfigEntry
-) -> None:
-    for socket in ledfx.sockets.values():
-        await socket.send_bytes(b"picture")
-        await socket.send_json({"type": "something_new"})
-    await ledfx.tell("something_new")
-    await hass.async_block_till_done()
-    assert shelf(hass) == STATE_ON
 
 
 @ends_a_websocket

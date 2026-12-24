@@ -99,7 +99,6 @@ class FakeLedFx:
         self.v1_info: Json | None = None  # for a LedFx without v2
         self.broken = False
         self.broken_list = "none"
-        self.refused = ""  # a type of message that the websocket refuses
         self.problem: tuple[int, Json] | None = None  # for each change
         self.requests: list[tuple[str, str, Json | None]] = []
         self.sockets: dict[str, web.WebSocketResponse] = {}
@@ -110,7 +109,7 @@ class FakeLedFx:
         # Signs its certificate, as somebody's own authority at home does.
         self.authority = trustme.CA()
 
-    async def serve(self, *, ssl: bool = False, port: int | None = None) -> TestServer:
+    async def serve(self, *, ssl: bool = False) -> TestServer:
         """Listen on a port of its own, also once more."""
         app = web.Application(middlewares=[self._guard])
         app.add_routes(
@@ -124,9 +123,7 @@ class FakeLedFx:
         if ssl:
             context = create_default_context(Purpose.CLIENT_AUTH)
             self.authority.issue_cert("127.0.0.1").configure_cert(context)
-        server = TestServer(
-            app, host="127.0.0.1", port=port, scheme="https" if ssl else "http"
-        )
+        server = TestServer(app, host="127.0.0.1", scheme="https" if ssl else "http")
         await server.start_server(ssl=context)
         self.servers.append(server)
         return server
@@ -199,9 +196,6 @@ class FakeLedFx:
                 if message.type is not WSMsgType.TEXT:
                     continue
                 said = message.json()
-                if said["type"] == self.refused:
-                    await socket.send_json({"type": "error", "id": said["id"]})
-                    continue
                 if said["type"] == "join_clients":
                     self.clients[client_id] = {
                         "id": client_id,

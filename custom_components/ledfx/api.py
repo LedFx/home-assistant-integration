@@ -224,13 +224,10 @@ async def _raise_for_status(response: ClientResponse) -> None:
 class Changes:
     """The change notices that LedFx sends over its websocket."""
 
-    def __init__(
-        self, socket: ClientWebSocketResponse, client_id: str, *, joined: bool
-    ) -> None:
+    def __init__(self, socket: ClientWebSocketResponse, client_id: str) -> None:
         """Keep the open websocket."""
         self._socket = socket
-        self.client_id = client_id
-        self.joined = joined  # whether LedFx lists this connection by that id
+        self.client_id = client_id  # as in LedFx's list of clients
 
     @classmethod
     async def subscribe(
@@ -250,7 +247,7 @@ class Changes:
                     "client_type": "controller",
                 }
             )
-            joined = await socket.receive_json(timeout=_ANSWER_SECONDS)
+            await socket.receive_json(timeout=_ANSWER_SECONDS)
             await socket.send_json(
                 {
                     "type": "subscribe_changes",
@@ -258,13 +255,11 @@ class Changes:
                     "resources": sorted(resources),
                 }
             )
-            answer = await socket.receive_json(timeout=_ANSWER_SECONDS)
+            await socket.receive_json(timeout=_ANSWER_SECONDS)
         # A connection that ends here is a TypeError of aiohttp.
         except (TypeError, ValueError, KeyError) as error:
             raise LedFxUnreachableError(_reason(error)) from error
-        if answer.get("type") != "ok":
-            raise LedFxUnreachableError("LedFx refused to tell of changes")
-        return cls(socket, client_id, joined=joined.get("type") == "ok")
+        return cls(socket, client_id)
 
     async def close(self) -> None:
         """End the connection."""

@@ -137,13 +137,10 @@ async def _is_same_running(old: LedFxClient, new: LedFxClient) -> bool:
     """Whether two addresses lead to one running LedFx.
 
     The id can't tell: a copy of LedFx's settings has it too. So open a connection
-    at one address, and look for it at the other. If LedFx doesn't list it, nothing
-    speaks for a copy.
+    at one address, and look for it at the other.
     """
     async with old.changes({"system"}) as changes:
-        return not changes.joined or changes.client_id in {
-            client["id"] for client in await new.clients()
-        }
+        return changes.client_id in {client["id"] for client in await new.clients()}
 
 
 class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -205,8 +202,6 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(
                 reason=error.key, description_placeholders=error.placeholders
             )
-        except LedFxAuthError:
-            return self.async_abort(reason="invalid_auth")
         except LedFxError as error:
             return self.async_abort(
                 reason="cannot_connect",

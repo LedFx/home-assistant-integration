@@ -254,18 +254,11 @@ async def test_app_with_another_port(
     hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
 ) -> None:
     hass.config_entries.async_update_entry(entry, data=data_for(ledfx, app=SLUG))
-    before = entry.data[CONF_PORT]
     await ledfx.stop()
-    # It holds the old port, so that LedFx gets another one.
-    holder = FakeLedFx()
-    holder.system["id"] = "another"
-    await holder.serve(port=before)
     await ledfx.serve()
     result = await announce(hass, ledfx)
     assert result["reason"] == "already_configured"
-    assert entry.data[CONF_PORT] != before
     assert entry.data == data_for(ledfx, app=SLUG)
-    await holder.stop()
 
 
 @ends_a_websocket
@@ -294,7 +287,6 @@ async def test_app_that_somebody_ignores(hass: HomeAssistant, ledfx: FakeLedFx) 
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
-        ({"token": TOKEN}, "invalid_auth"),
         ({"system": {"id": None, "version": "3.0.0"}}, "safe_mode"),
         ({"broken": True}, "cannot_connect"),
         ({"broken_list": "integrations"}, "cannot_connect"),
@@ -350,11 +342,9 @@ async def test_supervisor_that_does_not_answer(
 
 
 @ends_a_websocket
-@pytest.mark.parametrize("refused", ["", "join_clients"])
 async def test_known_at_another_address(
-    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, refused: str
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
 ) -> None:
-    ledfx.refused = refused
     before = dict(entry.data)
     await ledfx.serve()
     result = await answer(hass, await start(hass), form_for(ledfx))

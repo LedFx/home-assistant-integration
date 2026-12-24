@@ -1,6 +1,5 @@
 """LedFx makes LED lights follow music. This shows it in Home Assistant."""
 
-from ssl import SSLError
 from typing import Final
 
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
@@ -13,7 +12,6 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
@@ -46,16 +44,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: LedFxConfigEntry) -> None:
     """Connect to a LedFx."""
-    try:
-        client = await async_create_client(hass, entry.data)
-    except (SSLError, ValueError) as error:
-        raise ConfigEntryError(
-            translation_domain=DOMAIN, translation_key="invalid_certificate"
-        ) from error
+    client = await async_create_client(hass, entry.data)
     coordinator = LedFxCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
-    if entry.unique_id is None:
-        _take_id(hass, entry, coordinator)
+    if entry.unique_id is None:  # taken over from another integration
+        hass.config_entries.async_update_entry(
+            entry, unique_id=coordinator.data.system["id"]
+        )
     entry.runtime_data = coordinator
 
     @callback
@@ -84,8 +79,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LedFxConfigEntry) -> N
     Those use the same domain, and their entries have version 1. Of an entry only
     the address is of use here. The id of LedFx comes with the setup.
     """
-    if entry.version > 1:
-        return
     LOGGER.info("Taking over %s from another integration for LedFx", entry.title)
     er.async_get(hass).async_clear_config_entry(entry.entry_id)
     device_registry = dr.async_get(hass)
@@ -104,21 +97,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LedFxConfigEntry) -> N
         version=2,
         minor_version=1,
     )
-
-
-@callback
-def _take_id(
-    hass: HomeAssistant, entry: LedFxConfigEntry, coordinator: LedFxCoordinator
-) -> None:
-    """Give an entry that was taken over the id of its LedFx."""
-    ledfx_id = coordinator.data.system["id"]
-    if ledfx_id and hass.config_entries.async_entry_for_domain_unique_id(
-        DOMAIN, ledfx_id
-    ):
-        raise ConfigEntryError(
-            translation_domain=DOMAIN, translation_key="already_set_up"
-        )
-    hass.config_entries.async_update_entry(entry, unique_id=ledfx_id)
 
 
 @callback

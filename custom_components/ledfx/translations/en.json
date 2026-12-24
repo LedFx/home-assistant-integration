@@ -4,7 +4,6 @@
       "already_configured": "This LedFx is already set up.",
       "another_ledfx": "This is another LedFx than before. Add it as a new one instead.",
       "cannot_connect": "Could not connect to LedFx: {reason}",
-      "invalid_auth": "This LedFx asks for an access token. Add it by its address instead: you can then enter the token.",
       "refused": "LedFx refused: {reason}",
       "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
       "same_id": "The LedFx at {new} has the same id as the one at {known}. That happens when the settings of one were copied to the other. To give one of them a new id, stop it, remove the line \"instance_id\" from its config.json, and start it again.",
@@ -122,9 +121,6 @@
     }
   },
   "exceptions": {
-    "already_set_up": {
-      "message": "This LedFx is set up twice. Delete this entry."
-    },
     "another_ledfx": {
       "message": "Another LedFx answers at this address. Reconfigure the entry if LedFx has moved."
     },
@@ -133,9 +129,6 @@
     },
     "invalid_auth": {
       "message": "LedFx refuses the access token."
-    },
-    "invalid_certificate": {
-      "message": "The certificate of the authority can't be read. Reconfigure the entry to enter it again."
     },
     "no_effect_runs": {
       "message": "The light runs no effect. Say which one to start."
