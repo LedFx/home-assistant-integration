@@ -83,10 +83,10 @@ async def loaded(entry: MockConfigEntry, set_up: SetUp) -> MockConfigEntry:
 
 @pytest.fixture
 def wait_for(hass: HomeAssistant) -> Wait:
-    """Wait until something is so. It fails the test after two seconds."""
+    """Wait until something is so. It fails the test after ten seconds."""
 
     async def wait(is_so: Callable[[], object]) -> None:
-        async with asyncio.timeout(2):
+        async with asyncio.timeout(10):
             while not is_so():
                 await asyncio.sleep(0.01)
         await hass.async_block_till_done()

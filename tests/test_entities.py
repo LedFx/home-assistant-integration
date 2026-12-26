@@ -199,10 +199,14 @@ async def test_new_renamed_and_deleted(
     ledfx.scenes["scn_new"]["name"] = "Quiet"
     await ledfx.tell("virtual", "vrt_new")
     await ledfx.tell("scene", "scn_new")
-    await wait_for(lambda: "Floor lamp" in names())
+    await wait_for(
+        lambda: (
+            "Floor lamp" in names()
+            and (calm := hass.states.get("scene.ledfx_calm"))
+            and calm.name == "LedFx Quiet"
+        )
+    )
     assert value(hass, "light.lamp") == STATE_OFF
-    calm = hass.states.get("scene.ledfx_calm")
-    assert calm is not None and calm.name == "LedFx Quiet"
 
     # Gone
     del ledfx.virtuals["vrt_new"], ledfx.scenes["scn_new"]
