@@ -144,6 +144,23 @@ class Audio(TypedDict):
     state: str  # running, silent, failed or idle
 
 
+class Release(TypedDict):
+    """A release of LedFx."""
+
+    version: str
+    url: str
+    notes: str
+
+
+class Update(TypedDict):
+    """What LedFx knows of a newer one. It asks nobody for this answer."""
+
+    status: str  # available, up_to_date, or why LedFx doesn't know
+    current_version: str
+    latest: Release | None
+    installation: str
+
+
 class Integration(TypedDict):
     """One of LedFx's own connections to something else."""
 
@@ -329,6 +346,11 @@ class LedFxClient:
         if not isinstance(info, dict) or "version" not in info:
             raise LedFxUnreachableError("Not a LedFx")
         return str(info["version"])
+
+    async def update(self) -> Update:
+        """Read what LedFx knows of a newer one, without making it look."""
+        update: Update = await self._get("api/v2/system/update")
+        return update
 
     async def virtuals(self) -> list[Virtual]:
         """Read all lights."""

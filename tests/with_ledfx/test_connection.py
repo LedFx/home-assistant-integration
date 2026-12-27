@@ -1,6 +1,6 @@
 """LedFx restarts, stops, or can't read its settings, and has MQTT too."""
 
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -58,6 +58,17 @@ async def test_safe_mode_deletes_nothing(
         ledfx.exchange_settings(good)
     await hass.async_add_executor_job(ledfx.start)
     await wait_for(lambda: shows(SHELF).state == STATE_ON)
+
+
+async def test_no_look_for_a_newer_ledfx(
+    ledfx: RealLedFx, loaded: MockConfigEntry, shows: Shows
+) -> None:
+    """This LedFx is offline, and nobody has allowed it to look."""
+    update = shows("update.ledfx_update")
+    version = (await ledfx.ask("GET", "system"))["version"]
+    assert update.attributes["installed_version"] == version
+    assert (update.state, update.attributes["latest_version"]) == (STATE_UNKNOWN, None)
+    assert (await ledfx.ask("GET", "system/update"))["checked_at"] is None
 
 
 async def test_mqtt_is_offered_to_go(

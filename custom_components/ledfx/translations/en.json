@@ -143,6 +143,11 @@
       "send_to_the_lights": {
         "name": "Send to the lights"
       }
+    },
+    "update": {
+      "update": {
+        "name": "Update"
+      }
     }
   },
   "exceptions": {

@@ -100,6 +100,12 @@ class FakeLedFx:
         self.colors = [
             {"id": "col_0000000003", "name": "orange", "value": "#ff7800"},
         ]
+        self.update: Json = {
+            "status": "turned_off",
+            "current_version": "3.0.0",
+            "latest": None,
+            "installation": "docker",
+        }
         self.audio: Json = {
             "items": [
                 {"id": "inp_f97d96871c", "name": "Microphone"},
@@ -280,6 +286,7 @@ class FakeLedFx:
             "playlist-player": self.player,
             "colors": self.colors,
             "audio/devices": self.audio,
+            "system/update": self.update,
             "integrations": self.integrations,
             "clients": list(self.clients.values()),
         }

@@ -21,6 +21,7 @@ NOT_USED = re.compile(
 )
 OPERATIONS = {
     "/api/v2/system": ["get", "patch"],
+    "/api/v2/system/update": ["get"],
     "/api/v2/config": ["patch"],
     "/api/v2/virtuals": ["get"],
     "/api/v2/virtuals/{virtual_id}": ["get", "patch"],

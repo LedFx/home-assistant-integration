@@ -30,6 +30,7 @@ from .api import (
     Preset,
     Scene,
     System,
+    Update,
     Virtual,
 )
 from .const import DOMAIN, LOGGER, MINIMUM_LEDFX
@@ -51,6 +52,7 @@ _RESOURCES: Final = frozenset(
         "scene",
         "schema",
         "system",
+        "update",
         "virtual",
     }
 )
@@ -71,6 +73,7 @@ class LedFxData:
     presets: dict[str, list[Preset]]  # by the effect types that lights run
     colors: dict[str, str]  # values by id
     audio: Audio
+    update: Update
     mqtt_ids: list[str]  # LedFx's connections to Home Assistant through MQTT
 
 
@@ -147,9 +150,10 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             self.client.audio(),
         )
         # Apart, as the types of gather end at six.
-        playlists, player, mqtt_ids = await asyncio.gather(
+        playlists, player, update, mqtt_ids = await asyncio.gather(
             self.client.playlists(),
             self.client.playlist_player(),
+            self.client.update(),
             self.client.mqtt_ids(),
         )
         lights = _lights(virtuals)
@@ -163,6 +167,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             presets=await self._read_presets(_running(lights.values())),
             colors={color["id"]: color["value"] for color in colors},
             audio=audio,
+            update=update,
             mqtt_ids=mqtt_ids,
         )
 
@@ -218,6 +223,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             )
         if "audio_device" in changed:
             data = replace(data, audio=await self.client.audio())
+        if "update" in changed:
+            data = replace(data, update=await self.client.update())
         if "scene" in changed:
             scenes = await self.client.scenes()
             data = replace(data, scenes={scene["id"]: scene for scene in scenes})

@@ -38,6 +38,21 @@
     }
    }
   },
+  "/api/v2/system/update": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedFxUpdate"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/config": {
    "patch": {
     "responses": {
@@ -2591,6 +2606,165 @@
      }
     ]
    },
+   "LastInstall": {
+    "properties": {
+     "failure_message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "failure_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "from_version": {
+      "type": "string"
+     },
+     "started_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "succeeded": {
+      "type": "boolean"
+     },
+     "to_version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "from_version",
+     "to_version",
+     "started_at",
+     "succeeded",
+     "failure_reason",
+     "failure_message"
+    ],
+    "type": "object"
+   },
+   "LedFxUpdate": {
+    "properties": {
+     "can_install": {
+      "type": "boolean"
+     },
+     "cannot_install_message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cannot_install_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "current_version": {
+      "type": "string"
+     },
+     "install_job_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "installation": {
+      "enum": [
+       "windows_setup",
+       "windows_zip",
+       "mac_app",
+       "docker",
+       "home_assistant",
+       "uv_tool",
+       "python_package",
+       "source"
+      ],
+      "type": "string"
+     },
+     "last_check_failed": {
+      "type": "boolean"
+     },
+     "last_install": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastInstall"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "latest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Release"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "enum": [
+       "offline",
+       "turned_off",
+       "not_a_release",
+       "not_checked",
+       "check_failed",
+       "up_to_date",
+       "available"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "current_version",
+     "latest",
+     "checked_at",
+     "last_check_failed",
+     "installation",
+     "can_install",
+     "cannot_install_reason",
+     "cannot_install_message",
+     "install_job_id",
+     "last_install"
+    ],
+    "type": "object"
+   },
    "LetGo": {
     "properties": {
      "type": {
@@ -3239,6 +3413,29 @@
     "required": [
      "type",
      "preset_id"
+    ],
+    "type": "object"
+   },
+   "Release": {
+    "properties": {
+     "age_days": {
+      "type": "integer"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "age_days",
+     "url",
+     "notes"
     ],
     "type": "object"
    },
