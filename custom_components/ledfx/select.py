@@ -1,6 +1,6 @@
-"""Choices of LedFx: a preset for each light, and the sound input."""
+"""Choices of LedFx: a preset for each light, the playlist, and the sound input."""
 
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, Final, override
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
@@ -14,14 +14,22 @@ from .helpers import errors_for_people, id_of_name, unique_names
 
 PARALLEL_UPDATES = 0
 
+# The choice while no playlist plays. A playlist that is called so gets a number.
+_NO_PLAYLIST: Final = "none"
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: LedFxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the sound input, and a preset for each light."""
-    async_add_entities([LedFxSoundInput(entry.runtime_data, "sound_input")])
+    """Add what LedFx has once, and a preset for each light."""
+    async_add_entities(
+        [
+            LedFxPlaylist(entry.runtime_data, "playlist"),
+            LedFxSoundInput(entry.runtime_data, "sound_input"),
+        ]
+    )
     async_follow(
         entry,
         async_add_entities,
@@ -82,6 +90,49 @@ class LedFxPreset(LedFxLightEntity, SelectEntity):
                 self.virtual_id, effect["type"], preset_id
             )
         await self.coordinator.async_refresh_virtual(self.virtual_id)
+
+
+class LedFxPlaylist(LedFxEntity, SelectEntity):
+    """The playlist that plays."""
+
+    _attr_translation_key = "playlist"
+
+    def _names(self) -> dict[str, str]:
+        """Return the names of the playlists by their ids, after the one for none."""
+        playlists = self.coordinator.data.playlists.values()
+        return unique_names(
+            [
+                (_NO_PLAYLIST, _NO_PLAYLIST),
+                *((playlist["id"], playlist["name"]) for playlist in playlists),
+            ]
+        )
+
+    @property
+    @override
+    def options(self) -> list[str]:
+        return list(self._names().values())
+
+    @property
+    @override
+    def current_option(self) -> str | None:
+        plays = self.coordinator.data.player["playlist_id"]
+        return self._names().get(plays or _NO_PLAYLIST)
+
+    @override
+    async def async_select_option(self, option: str) -> None:
+        """Start a playlist, or end the one that plays."""
+        playlist_id = id_of_name(self._names(), option)
+        if TYPE_CHECKING:
+            assert playlist_id is not None  # Home Assistant takes only the options
+        client = self.coordinator.client
+        if playlist_id == _NO_PLAYLIST:
+            async with errors_for_people():
+                await client.control_playlist("stop")
+        else:
+            self.raise_if_all_lights_are_off()
+            async with errors_for_people():
+                await client.start_playlist(playlist_id)
+        await self.coordinator.async_refresh_resource("playlist_player")
 
 
 class LedFxSoundInput(LedFxEntity, SelectEntity):

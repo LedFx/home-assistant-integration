@@ -1,5 +1,13 @@
 {
   "entity": {
+    "button": {
+      "next_scene": {
+        "default": "mdi:skip-next"
+      },
+      "previous_scene": {
+        "default": "mdi:skip-previous"
+      }
+    },
     "light": {
       "light": {
         "default": "mdi:led-strip-variant"
@@ -11,6 +19,9 @@
       }
     },
     "select": {
+      "playlist": {
+        "default": "mdi:playlist-play"
+      },
       "preset": {
         "default": "mdi:tune-variant"
       },
@@ -29,6 +40,9 @@
         "state": {
           "off": "mdi:lightbulb-group-off"
         }
+      },
+      "pause_playlist": {
+        "default": "mdi:pause"
       },
       "send_to_the_lights": {
         "default": "mdi:play-network",

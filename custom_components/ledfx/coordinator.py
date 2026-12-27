@@ -25,6 +25,8 @@ from .api import (
     LedFxTooOldError,
     LedFxUnreachableError,
     Notice,
+    Playlist,
+    PlaylistPlayer,
     Preset,
     Scene,
     System,
@@ -43,6 +45,8 @@ _RESOURCES: Final = frozenset(
         "color",
         "effect",
         "integration",
+        "playlist",
+        "playlist_player",
         "preset",
         "scene",
         "schema",
@@ -61,6 +65,8 @@ class LedFxData:
     system: System
     virtuals: dict[str, Virtual]  # without the helpers of a Blender
     scenes: dict[str, Scene]
+    playlists: dict[str, Playlist]
+    player: PlaylistPlayer
     effect_types: dict[str, EffectType]
     presets: dict[str, list[Preset]]  # by the effect types that lights run
     colors: dict[str, str]  # values by id
@@ -133,12 +139,17 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
 
     async def _read_all(self) -> LedFxData:
         system = await self._read_system()
-        virtuals, scenes, effect_types, colors, audio, mqtt_ids = await asyncio.gather(
+        virtuals, scenes, effect_types, colors, audio = await asyncio.gather(
             self.client.virtuals(),
             self.client.scenes(),
             self.client.effect_types(),
             self.client.colors(),
             self.client.audio(),
+        )
+        # Apart, as the types of gather end at six.
+        playlists, player, mqtt_ids = await asyncio.gather(
+            self.client.playlists(),
+            self.client.playlist_player(),
             self.client.mqtt_ids(),
         )
         lights = _lights(virtuals)
@@ -146,6 +157,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             system=system,
             virtuals=lights,
             scenes={scene["id"]: scene for scene in scenes},
+            playlists={playlist["id"]: playlist for playlist in playlists},
+            player=player,
             effect_types={effect["type"]: effect for effect in effect_types},
             presets=await self._read_presets(_running(lights.values())),
             colors={color["id"]: color["value"] for color in colors},
@@ -208,6 +221,13 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         if "scene" in changed:
             scenes = await self.client.scenes()
             data = replace(data, scenes={scene["id"]: scene for scene in scenes})
+        if "playlist" in changed:
+            playlists = await self.client.playlists()
+            data = replace(
+                data, playlists={playlist["id"]: playlist for playlist in playlists}
+            )
+        if "playlist_player" in changed:
+            data = replace(data, player=await self.client.playlist_player())
         if "integration" in changed:
             data = replace(data, mqtt_ids=await self.client.mqtt_ids())
         # A changed preset is named by its effect type, and has no notice for the

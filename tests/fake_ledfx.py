@@ -22,6 +22,8 @@ LEDFX_ID = "0035f87e-8600-4ce2-ad88-d40bae11df0d"
 SHELF = "vrt_j2ph7ms6q0"
 MATRIX = "vrt_0c3r8t5hzn"
 PARTY = "scn_phmkrkanym"
+EVENING = "pls_7c2m4x9kqa"
+NIGHT = "pls_0b6d8f3hjw"
 TOKEN = "a-token-of-the-proxy"
 
 Json = dict[str, Any]
@@ -76,6 +78,11 @@ class FakeLedFx:
         }
         self.scenes: Json = {PARTY: {"id": PARTY, "name": "Party", "active": False}}
         self.not_set: list[Json] = []
+        self.playlists: Json = {
+            EVENING: {"id": EVENING, "name": "Evening"},
+            NIGHT: {"id": NIGHT, "name": "Night"},
+        }
+        self.player: Json = {"playlist_id": None, "paused": False}
         self.effect_types = [
             {"type": "rainbow", "name": "Rainbow", "uses_rows": False},
             {"type": "single_color", "name": "Single Color", "uses_rows": False},
@@ -269,6 +276,8 @@ class FakeLedFx:
             "system": self.system,
             "virtuals": list(self.virtuals.values()),
             "scenes": list(self.scenes.values()),
+            "playlists": list(self.playlists.values()),
+            "playlist-player": self.player,
             "colors": self.colors,
             "audio/devices": self.audio,
             "integrations": self.integrations,
@@ -306,6 +315,17 @@ class FakeLedFx:
                 return web.json_response({})
             case "POST", ["scenes", _, "activate"]:
                 return web.json_response({"not_set": self.not_set, "switched_off": []})
+            case "POST", ["playlists", playlist_id, "start"]:
+                self.player = {"playlist_id": playlist_id, "paused": False}
+                return web.json_response(self.player)
+            case "POST", ["playlist-player", "stop"]:
+                self.player = {"playlist_id": None, "paused": False}
+                return web.json_response(self.player)
+            case "POST", ["playlist-player", "next" | "previous"]:
+                return web.json_response(self.player)
+            case "PATCH", ["playlist-player"]:
+                self.player |= body
+                return web.json_response(self.player)
             case "DELETE", ["integrations", integration_id]:
                 self.integrations = [
                     integration

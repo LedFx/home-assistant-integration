@@ -8,7 +8,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from .conftest import Wait
-from .fake_ledfx import LEDFX_ID, MATRIX, PARTY, SHELF, FakeLedFx
+from .fake_ledfx import EVENING, LEDFX_ID, MATRIX, PARTY, SHELF, FakeLedFx
 
 pytestmark = pytest.mark.usefixtures("loaded")
 
@@ -24,14 +24,18 @@ async def test_which_entities_there_are(
     entities = er.async_entries_for_config_entry(er.async_get(hass), loaded.entry_id)
     assert {entity.entity_id: entity.unique_id for entity in entities} == {
         "binary_sensor.ledfx_sound": f"{LEDFX_ID}_sound",
+        "button.ledfx_next_scene": f"{LEDFX_ID}_next_scene",
+        "button.ledfx_previous_scene": f"{LEDFX_ID}_previous_scene",
         "light.matrix": f"{LEDFX_ID}_{MATRIX}",
         "light.shelf": f"{LEDFX_ID}_{SHELF}",
         "scene.ledfx_party": f"{LEDFX_ID}_{PARTY}",
+        "select.ledfx_playlist": f"{LEDFX_ID}_playlist",
         "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
         "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
         "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
         "sensor.ledfx_scene": f"{LEDFX_ID}_scene",
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
+        "switch.ledfx_pause_playlist": f"{LEDFX_ID}_pause_playlist",
         "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
     }
 
@@ -148,6 +152,11 @@ async def test_a_light_can_start_while_nothing_is_sent(
             "select_option",
             {"entity_id": "select.shelf_preset", "option": "Cascade"},
         ),
+        (
+            "select",
+            "select_option",
+            {"entity_id": "select.ledfx_playlist", "option": "Evening"},
+        ),
     ],
 )
 async def test_nothing_starts_while_all_lights_are_off(
@@ -231,6 +240,99 @@ async def test_the_scene_that_shows(
     del ledfx.scenes[PARTY]
     await ledfx.tell("scene", PARTY)
     await shows(STATE_UNKNOWN)
+
+
+async def choose_playlist(hass: HomeAssistant, name: str) -> None:
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.ledfx_playlist", "option": name},
+        blocking=True,
+    )
+
+
+async def test_playlist(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    playlist = hass.states.get("select.ledfx_playlist")
+    assert playlist
+    assert playlist.state == "none"
+    assert playlist.attributes["options"] == ["none", "Evening", "Night"]
+    await choose_playlist(hass, "Evening")
+    assert ledfx.changes() == [("POST", f"playlists/{EVENING}/start", None)]
+    assert value(hass, "select.ledfx_playlist") == "Evening"
+    await choose_playlist(hass, "none")
+    assert ledfx.changes() == [("POST", "playlist-player/stop", None)]
+    assert value(hass, "select.ledfx_playlist") == "none"
+
+
+async def test_control_of_a_playlist(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    next_scene, previous_scene = (
+        "button.ledfx_next_scene",
+        "button.ledfx_previous_scene",
+    )
+    pause = "switch.ledfx_pause_playlist"
+    controls = (next_scene, previous_scene, pause)
+    assert {value(hass, control) for control in controls} == {STATE_UNAVAILABLE}
+    await choose_playlist(hass, "Evening")
+    ledfx.changes()
+    assert STATE_UNAVAILABLE not in {value(hass, control) for control in controls}
+    for action, entity_id, asked in (
+        ("button.press", next_scene, ("POST", "playlist-player/next", None)),
+        ("button.press", previous_scene, ("POST", "playlist-player/previous", None)),
+        ("switch.turn_on", pause, ("PATCH", "playlist-player", {"paused": True})),
+    ):
+        domain, _, name = action.partition(".")
+        data = {"entity_id": entity_id}
+        await hass.services.async_call(domain, name, data, blocking=True)
+        assert ledfx.changes() == [asked]
+    assert value(hass, pause) == STATE_ON
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": pause}, blocking=True
+    )
+    assert ledfx.changes() == [("PATCH", "playlist-player", {"paused": False})]
+    assert value(hass, pause) == STATE_OFF
+    await choose_playlist(hass, "none")
+    assert {value(hass, control) for control in controls} == {STATE_UNAVAILABLE}
+
+
+async def test_a_playlist_ends_while_all_lights_are_off(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    await choose_playlist(hass, "Evening")
+    switch = {"entity_id": "switch.ledfx_all_lights"}
+    await hass.services.async_call("switch", "turn_off", switch, blocking=True)
+    ledfx.changes()
+    with pytest.raises(ServiceValidationError, match="All lights are off in LedFx"):
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.ledfx_next_scene"}, blocking=True
+        )
+    assert ledfx.changes() == []
+    await choose_playlist(hass, "none")
+    assert ledfx.changes() == [("POST", "playlist-player/stop", None)]
+
+
+async def test_playlists_change(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    def options() -> object:
+        playlist = hass.states.get("select.ledfx_playlist")
+        return playlist and playlist.attributes["options"]
+
+    # One is called as the choice for none of them.
+    ledfx.playlists[EVENING]["name"] = "none"
+    ledfx.player = {"playlist_id": EVENING, "paused": True}
+    await ledfx.tell("playlist", EVENING)
+    await ledfx.tell("playlist_player")
+    await wait_for(lambda: value(hass, "select.ledfx_playlist") == "none (2)")
+    assert options() == ["none", "none (2)", "Night"]
+    await wait_for(lambda: value(hass, "switch.ledfx_pause_playlist") == STATE_ON)
+
+    # LedFx stops the one that plays when somebody deletes it.
+    ledfx.playlists.clear()
+    ledfx.player = {"playlist_id": None, "paused": False}
+    await ledfx.tell("playlist", EVENING)
+    await ledfx.tell("playlist_player")
+    await wait_for(lambda: value(hass, "select.ledfx_playlist") == "none")
+    await wait_for(lambda: options() == ["none"])
 
 
 async def test_new_renamed_and_deleted(

@@ -221,6 +221,8 @@ READS: list[tuple[str, str, Any]] = [
     ("GET", "virtuals/an-id", client.Virtual),
     ("GET", "scenes", list[client.Scene]),
     ("GET", "effects/rainbow/presets", list[client.Preset]),
+    ("GET", "playlists", list[client.Playlist]),
+    ("GET", "playlist-player", client.PlaylistPlayer),
     ("GET", "colors", list[client.Color]),
     ("GET", "audio/devices", client.Audio),
     ("GET", "integrations", list[client.Integration]),
