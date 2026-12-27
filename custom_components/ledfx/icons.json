@@ -56,6 +56,9 @@
     "flash": {
       "service": "mdi:flash"
     },
+    "restore_effect": {
+      "service": "mdi:restore"
+    },
     "set_effect": {
       "service": "mdi:auto-fix"
     }

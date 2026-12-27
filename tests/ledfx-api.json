@@ -212,6 +212,13 @@
     }
    }
   },
+  "/api/v2/virtuals/{virtual_id}/restore-effect": {
+   "post": {
+    "responses": {
+     "204": {}
+    }
+   }
+  },
   "/api/v2/flashes": {
    "post": {
     "responses": {

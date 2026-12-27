@@ -203,6 +203,27 @@ async def test_set_effect_for_a_while(
     assert (await ledfx.light(lights.shelf))["effect"] == before
 
 
+@pytest.mark.parametrize(("state", "after"), [(STATE_ON, "Rainbow"), (STATE_OFF, None)])
+async def test_restore_effect(
+    hass: HomeAssistant,
+    ledfx: RealLedFx,
+    lights: Lights,
+    shows: Shows,
+    state: str,
+    after: str | None,
+) -> None:
+    """Before its time is up, as when somebody disarms the alarm."""
+    await act(hass, f"light.turn_{state}", SHELF)
+    before = (await ledfx.light(lights.shelf))["effect"]
+    red = {"effect": "Single Color", "settings": {"color": "red"}}
+    await set_effect(hass, SHELF, **red, restore_after=3600)
+    assert shows(SHELF).attributes["rgb_color"] == (255, 0, 0)
+    for _ in range(2):  # the second time there is nothing to end
+        await act(hass, f"{DOMAIN}.restore_effect", SHELF)
+        assert (shows(SHELF).state, shows(SHELF).attributes["effect"]) == (state, after)
+        assert (await ledfx.light(lights.shelf))["effect"] == before
+
+
 async def test_flash(hass: HomeAssistant, ledfx: RealLedFx, lights: Lights) -> None:
     async def until_it_is(color: tuple[int, int, int]) -> None:
         async with asyncio.timeout(5):
