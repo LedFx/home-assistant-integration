@@ -221,6 +221,12 @@ class LedFxLight(LedFxLightEntity, LightEntity):
                 )
         await self.coordinator.async_refresh_virtual(self.virtual_id)
 
+    async def async_restore_effect(self) -> None:
+        """Show again what ran before an effect with restore_after."""
+        async with errors_for_people():
+            await self.coordinator.client.restore_effect(self.virtual_id)
+        await self.coordinator.async_refresh_virtual(self.virtual_id)
+
     async def _find_preset(self, effect_type: str, name: str) -> Preset:
         """Return the preset with a name or an id."""
         presets = await self.coordinator.client.presets(effect_type)

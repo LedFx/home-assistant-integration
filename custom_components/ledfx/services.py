@@ -18,6 +18,7 @@ from .helpers import errors_for_people
 from .light import LedFxLight
 
 SERVICE_FLASH = "flash"
+SERVICE_RESTORE_EFFECT = "restore_effect"
 SERVICE_SET_EFFECT = "set_effect"
 
 # In seconds. LedFx takes no more.
@@ -46,6 +47,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
             ),
             cv.has_at_least_one_key("effect", "preset", "settings"),
         ),
+    )
+    async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        SERVICE_RESTORE_EFFECT,
+        entity_domain=LIGHT_DOMAIN,
+        func="async_restore_effect",
+        schema=None,
     )
     async_register_batched_platform_entity_service(
         hass,

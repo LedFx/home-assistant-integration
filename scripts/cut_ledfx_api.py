@@ -26,6 +26,7 @@ OPERATIONS = {
     "/api/v2/virtuals/{virtual_id}": ["get", "patch"],
     "/api/v2/virtuals/{virtual_id}/effect": ["put", "patch"],
     "/api/v2/virtuals/{virtual_id}/apply-preset": ["post"],
+    "/api/v2/virtuals/{virtual_id}/restore-effect": ["post"],
     "/api/v2/flashes": ["post"],
     "/api/v2/scenes": ["get"],
     "/api/v2/scenes/{scene_id}/activate": ["post"],

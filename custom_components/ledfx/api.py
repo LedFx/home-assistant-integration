@@ -433,6 +433,10 @@ class LedFxClient:
             body["restore_after_s"] = restore_after_s
         await self._send("PUT", f"api/v2/virtuals/{virtual_id}/effect", body)
 
+    async def restore_effect(self, virtual_id: str) -> None:
+        """End an effect that was started for a while. Without one, do nothing."""
+        await self._send("POST", f"api/v2/virtuals/{virtual_id}/restore-effect")
+
     async def adjust_effect(
         self, virtual_id: str, effect_type: str, config: JsonObjectType
     ) -> None:

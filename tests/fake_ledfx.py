@@ -315,6 +315,8 @@ class FakeLedFx:
                 return web.json_response({})
             case "POST", ["scenes", _, "activate"]:
                 return web.json_response({"not_set": self.not_set, "switched_off": []})
+            case "POST", ["virtuals", _, "restore-effect"]:
+                return web.Response(status=204)
             case "POST", ["flashes"]:
                 return web.json_response({"id": "fls_4m7x2k9qwe"}, status=201)
             case _, ["playlists" | "playlist-player", *command]:

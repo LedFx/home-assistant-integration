@@ -27,7 +27,8 @@ def state_of(hass: HomeAssistant, entity_id: str) -> State:
 
 
 async def call(hass: HomeAssistant, action: str, entity_id: str, **data: Any) -> None:
-    domain = DOMAIN if action == "set_effect" else LIGHT_DOMAIN
+    ours = ("restore_effect", "set_effect")
+    domain = DOMAIN if action in ours else LIGHT_DOMAIN
     await hass.services.async_call(
         domain, action, {"entity_id": entity_id, **data}, blocking=True
     )
@@ -282,6 +283,15 @@ async def test_command_while_only_the_proxy_answers(
     ledfx.problem = (502, {})
     with pytest.raises(HomeAssistantError, match="Could not connect"):
         await call(hass, "turn_off", SHELF_LIGHT)
+
+
+async def test_restore_effect(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    # Also while all lights are off: it is what somebody wants to be over.
+    switch = {"entity_id": "switch.ledfx_all_lights"}
+    await hass.services.async_call("switch", "turn_off", switch, blocking=True)
+    ledfx.changes()
+    await call(hass, "restore_effect", SHELF_LIGHT)
+    assert ledfx.changes() == [("POST", f"virtuals/{SHELF}/restore-effect", None)]
 
 
 async def flash(hass: HomeAssistant, *entity_ids: str, **data: Any) -> None:

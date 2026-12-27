@@ -95,6 +95,12 @@ It starts an effect with settings of your choice, or changes the one that runs.
 
 LedFx says what is wrong with a setting, and the action fails with that message.
 
+### The action `ledfx.restore_effect`
+
+It ends an effect that `ledfx.set_effect` started with `restore_after`, before its time
+is up. The light shows again what it did before, or goes off if it was off. If no such
+effect runs, nothing happens.
+
 ### The action `ledfx.flash`
 
 It shows a color for a moment, over the effect that runs. The effect goes on below it.
@@ -168,6 +174,36 @@ automation:
           settings:
             color: red
           restore_after: 10
+```
+
+Make a strip red while the alarm is on. If nobody turns the alarm off, the strip goes back
+to what it did after an hour:
+
+```yaml
+automation:
+  - alias: Red alarm
+    triggers:
+      - trigger: state
+        entity_id: alarm_control_panel.home
+        to: "triggered"
+    actions:
+      - action: ledfx.set_effect
+        target:
+          entity_id: light.shelf
+        data:
+          effect: Single Color
+          settings:
+            color: red
+          restore_after: 3600
+  - alias: The alarm is over
+    triggers:
+      - trigger: state
+        entity_id: alarm_control_panel.home
+        from: "triggered"
+    actions:
+      - action: ledfx.restore_effect
+        target:
+          entity_id: light.shelf
 ```
 
 Flash three times when the washing machine is done, without a break in the effect:

@@ -220,6 +220,10 @@
       },
       "name": "Flash"
     },
+    "restore_effect": {
+      "description": "Ends an effect that was started with \"Restore after\", before its time is up. The light shows again what it did before.",
+      "name": "Restore effect"
+    },
     "set_effect": {
       "description": "Starts an effect on a light, with a preset or settings of your choice, or changes settings of the effect that runs.",
       "fields": {

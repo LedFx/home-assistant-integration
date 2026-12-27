@@ -29,6 +29,11 @@ flash:
           step: 0.1
           mode: box
           unit_of_measurement: s
+restore_effect:
+  target:
+    entity:
+      integration: ledfx
+      domain: light
 set_effect:
   target:
     entity:
