@@ -1,10 +1,13 @@
 """A small LedFx: API v2 with its websocket, as far as the integration uses it.
 
 It answers over HTTP, so the tests go through the integration's own client. The
-answers are cut from those of a real LedFx.
+answers are cut from those of a real LedFx. What it is asked and what it answers is
+checked by LedFx's description of its API: a test fails if LedFx would refuse a request,
+or never answers so.
 """
 
 import asyncio
+import json
 from ssl import Purpose, create_default_context
 from typing import Any
 from uuid import uuid4
@@ -12,6 +15,8 @@ from uuid import uuid4
 from aiohttp import WSMsgType, web
 from aiohttp.test_utils import TestServer
 import trustme
+
+from .ledfx_api import LedFxApi
 
 LEDFX_ID = "0035f87e-8600-4ce2-ad88-d40bae11df0d"
 SHELF = "vrt_j2ph7ms6q0"
@@ -47,7 +52,9 @@ def _preset(preset_id: str, name: str, effect_type: str, **config: Any) -> Json:
 class FakeLedFx:
     """The state of a LedFx, its server, and what it was asked."""
 
-    def __init__(self) -> None:
+    def __init__(self, api: LedFxApi) -> None:
+        self._api = api
+        self.unlike_ledfx: list[str] = []  # what a real one would not take or say
         self.system: Json = {
             "id": LEDFX_ID,
             "version": "3.0.0",
@@ -197,6 +204,8 @@ class FakeLedFx:
                 if message.type is not WSMsgType.TEXT:
                     continue
                 said = message.json()
+                name = "".join(map(str.capitalize, said["type"].split("_")))
+                self._note(name, self._api.wrong_in_message(name, said, whole=True))
                 if said["type"] == "join_clients":
                     self.clients[client_id] = {
                         "id": client_id,
@@ -209,11 +218,27 @@ class FakeLedFx:
             self.clients.pop(client_id, None)
         return socket
 
+    def _note(self, what: str, wrong: list[str]) -> None:
+        self.unlike_ledfx += [f"{what}: {each}" for each in wrong]
+
     async def _answer(self, request: web.Request) -> web.Response:
+        method, path = request.method, request.match_info["path"]
+        body = await request.json() if request.can_read_body else None
+        asked = f"{method} {path}"
+        if not self.problem:  # it refuses them all then
+            self._note(asked, self._api.wrong_in_request(method, path, body))
+        response = self._answer_to(request, body)
+        if response.status == 200 and isinstance(response.text, str):
+            answer = json.loads(response.text)
+            self._note(
+                f"answer to {asked}", self._api.wrong_in_answer(method, path, answer)
+            )
+        return response
+
+    def _answer_to(self, request: web.Request, body: Json | None) -> web.Response:
         path = request.match_info["path"]
         if request.method == "GET":
             return self._read(request, path.split("/"))
-        body = await request.json() if request.can_read_body else None
         self.requests.append((request.method, path, body))
         if self.problem:
             status, problem = self.problem

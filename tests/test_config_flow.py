@@ -378,7 +378,7 @@ async def test_known_that_moved(
 async def test_another_ledfx_has_its_old_address(
     hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
 ) -> None:
-    moved = FakeLedFx()
+    moved = FakeLedFx(ledfx._api)
     await moved.serve()
     ledfx.system["id"] = "another"
     result = await answer(hass, await start(hass), form_for(moved))
@@ -393,7 +393,7 @@ async def test_two_with_one_id(
     hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry, from_app: bool
 ) -> None:
     before = dict(entry.data)
-    copy = FakeLedFx()
+    copy = FakeLedFx(ledfx._api)
     await copy.serve()
     if from_app:
         result = await announce(hass, copy)
