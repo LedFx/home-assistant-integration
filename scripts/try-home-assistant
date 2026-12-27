@@ -1,0 +1,23 @@
+#!/bin/bash
+# try-home-assistant [IMAGE_OF_LEDFX] [VERSION_OF_HOME_ASSISTANT] [options of pytest...]
+#
+# Runs the integration in a real Home Assistant beside a real LedFx, with an MQTT broker,
+# in containers on a network without a way out. Without versions: LedFx's main and the
+# newest Home Assistant. Its image has 3.7 GB, and stays until you delete it.
+#
+#   scripts/try-home-assistant
+#   scripts/try-home-assistant ghcr.io/ledfx/ledfx:3.0.0 2026.12.3 -k mqtt
+set -euo pipefail
+
+ledfx=${1:-ghcr.io/ledfx/ledfx:edge}
+version=${2:-stable}
+shift $(($# < 2 ? $# : 2))
+cd "$(dirname "$0")/.."
+uv sync --quiet
+
+for image in "$ledfx" "ghcr.io/home-assistant/home-assistant:$version" eclipse-mosquitto:2; do
+    docker pull --quiet "$image" || docker image inspect "$image" > /dev/null
+    docker image inspect "$image" --format "$image: {{.Id}}, made {{.Created}}"
+done
+exec "$PWD/.venv/bin/pytest" tests/with_home_assistant \
+    --ledfx="$ledfx" --home-assistant="$version" "$@"

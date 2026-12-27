@@ -42,11 +42,21 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="IMAGE_OR_FOLDER",
         help="run the tests in with_ledfx against this LedFx. See scripts/try-ledfx",
     )
+    group.addoption(
+        "--home-assistant",
+        metavar="VERSION",
+        help="run the tests in with_home_assistant, in containers. See"
+        " scripts/try-home-assistant",
+    )
 
 
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
     """Leave out the tests that need more than this folder, unless asked for."""
-    return (collection_path.name == "with_ledfx" and not config.option.ledfx) or None
+    needs = {
+        "with_ledfx": config.option.ledfx and not config.option.home_assistant,
+        "with_home_assistant": config.option.ledfx and config.option.home_assistant,
+    }
+    return not needs.get(collection_path.name, True) or None
 
 
 @pytest.fixture(scope="session")

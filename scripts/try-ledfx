@@ -15,12 +15,16 @@ ledfx=${1:-ghcr.io/ledfx/ledfx:edge}
 shift || true
 [ -d "$ledfx" ] && ledfx=$(realpath "$ledfx")
 cd "$(dirname "$0")/.."
-# CI makes this environment itself, with the Home Assistant that it tests.
-[ -n "${CI:-}" ] || uv sync --quiet
+uv sync --quiet
 pytest=$PWD/.venv/bin/pytest
 
-if [ ! -d "$ledfx" ]; then
+# What a red run at night is compared by.
+"$PWD/.venv/bin/python" -c 'from homeassistant.const import __version__ as v; print("Home Assistant:", v)'
+if [ -d "$ledfx" ]; then
+    git -C "$ledfx" log -1 --format='LedFx: %h of %cI, %s'
+else
     docker pull --quiet "$ledfx" || docker image inspect "$ledfx" > /dev/null
+    docker image inspect "$ledfx" --format 'LedFx: {{.Id}}, made {{.Created}}'
     exec "$pytest" tests/with_ledfx --ledfx="$ledfx" "$@"
 fi
 exec unshare --user --map-root-user --net --mount --pid --fork --mount-proc --kill-child \
