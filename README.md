@@ -56,10 +56,10 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 | Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
 
-If the effect Blender mixes a light into another one when Home Assistant first sees it,
-its entities come disabled, and you can enable them. If you set up the Blender later,
-disable the entities of the lights that it mixes: if Home Assistant turns those off, the
-Blender's picture stands still.
+The helpers of a Blender aren't there: lights without LEDs that the effect Blender of another
+light uses as its mask, foreground or background. A light that becomes one goes from Home
+Assistant. Once no Blender uses it, it comes back with the same entity ID. A helper that
+LedFx's classic page made stays away until you change its name or its icon in LedFx.
 
 LedFx itself is a device too:
 

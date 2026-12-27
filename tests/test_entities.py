@@ -231,27 +231,41 @@ async def test_every_light_shows_whatever_its_name(
     await wait_for(lambda: value(hass, "light.tv_background"))
 
 
-async def test_lights_that_a_blender_mixes_come_disabled(
+async def test_helpers_of_a_blender_are_left_out(
     hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
 ) -> None:
-    helpers = {"mask": "vrt_1", "foreground": "vrt_2", "background": "vrt_3"}
-    for virtual_id in helpers.values():
-        ledfx.virtuals[virtual_id] = {
-            **ledfx.virtuals[MATRIX],
-            "id": virtual_id,
-            "name": virtual_id,
-        }
-    ledfx.virtuals["vrt_4"] = {
+    ledfx.virtuals["vrt_mask"] = {
         **ledfx.virtuals[MATRIX],
-        "id": "vrt_4",
+        "id": "vrt_mask",
+        "name": "Mask",
+        "blender_helper": True,
+    }
+    ledfx.virtuals["vrt_mixed"] = {
+        **ledfx.virtuals[MATRIX],
+        "id": "vrt_mixed",
         "name": "Mixed",
-        "effect": {"type": "blender", "config": helpers},
     }
     await ledfx.tell("virtual")  # all of them
     await wait_for(lambda: value(hass, "light.mixed"))
+    assert er.async_get(hass).async_get("light.mask") is None
+
+
+async def test_a_light_that_becomes_a_helper_goes_and_comes_back(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
     registry = er.async_get(hass)
-    for virtual_id in helpers.values():
-        for entity_id in (f"light.{virtual_id}", f"select.{virtual_id}_preset"):
-            entity = registry.async_get(entity_id)
-            assert entity is not None
-            assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    registry.async_update_entity("light.matrix", new_entity_id="light.wall")
+    await hass.async_block_till_done()
+
+    ledfx.virtuals[MATRIX]["blender_helper"] = True
+    await ledfx.tell("virtual", MATRIX)
+    await wait_for(lambda: registry.async_get("light.wall") is None)
+    assert registry.async_get("select.matrix_preset") is None
+    assert value(hass, "light.wall") is None
+    assert value(hass, "light.shelf") == STATE_ON
+
+    # Home Assistant still knows what somebody called it.
+    ledfx.virtuals[MATRIX]["blender_helper"] = False
+    await ledfx.tell("virtual", MATRIX)
+    await wait_for(lambda: value(hass, "light.wall") == STATE_OFF)
+    assert registry.async_get("select.matrix_preset")

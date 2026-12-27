@@ -31,6 +31,7 @@ def _virtual(virtual_id: str, name: str, rows: int = 1) -> Json:
         "effect": None,
         "last_effect_id": None,
         "matching_preset_id": None,
+        "blender_helper": False,
     }
 
 
