@@ -875,7 +875,14 @@
       "$ref": "#/components/schemas/AudioSettings"
      },
      "check_for_updates": {
-      "type": "boolean"
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "crash_reports": {
       "anyOf": [
@@ -986,7 +993,14 @@
       "$ref": "#/components/schemas/AudioSettingsUpdatePartial"
      },
      "check_for_updates": {
-      "type": "boolean"
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "crash_reports": {
       "anyOf": [
@@ -3052,6 +3066,9 @@
      },
      "x-ledfx-leads": {
       "type": "boolean"
+     },
+     "x-ledfx-made-for-it-icon": {
+      "type": "string"
      },
      "x-ledfx-percent-of": {
       "anyOf": [

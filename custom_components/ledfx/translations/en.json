@@ -117,6 +117,9 @@
     "switch": {
       "all_lights": {
         "name": "All lights"
+      },
+      "send_to_the_lights": {
+        "name": "Send to the lights"
       }
     }
   },

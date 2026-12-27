@@ -62,6 +62,7 @@ class FakeLedFx:
             "url": "http://localhost:8888",
             "config_error": None,
             "lights_off": False,
+            "sending_paused": False,
         }
         self.virtuals = {
             SHELF: _virtual(SHELF, "Shelf"),
