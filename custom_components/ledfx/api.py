@@ -144,6 +144,14 @@ class Color(TypedDict):
     value: str
 
 
+class Gradient(TypedDict):
+    """Saved or built-in colors that go over into each other."""
+
+    id: str
+    name: str
+    value: str
+
+
 class AudioInput(TypedDict):
     """A sound input."""
 
@@ -458,6 +466,11 @@ class LedFxClient:
         """Read the colors that a setting can name by their id."""
         colors: list[Color] = await self._get("api/v2/colors")
         return colors
+
+    async def gradients(self) -> list[Gradient]:
+        """Read the gradients that a setting can name by their id."""
+        gradients: list[Gradient] = await self._get("api/v2/gradients")
+        return gradients
 
     async def audio(self) -> Audio:
         """Read the sound inputs and what LedFx hears."""

@@ -55,12 +55,13 @@ Home Assistant can reach LedFx on another computer only if LedFx's setting **Lis
 
 ## What you get
 
-Each light of LedFx (each of its virtuals) is a device with two entities:
+Each light of LedFx (each of its virtuals) is a device with three entities:
 
 | Entity | What it does |
 |---|---|
 | Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
+| Gradient | The colors of the effect that runs: one of LedFx's gradients, or of your own. Two effects in three have one. For the others it is unavailable, and for colors that no gradient has it is unknown |
 
 A light with the effect Blender is one light, with the three effects that it mixes. Choose
 them on LedFx's page: until it has all three, the light stays dark. Save them there as a
@@ -346,6 +347,24 @@ automation:
 End the playlist before you turn the lights off, as here. Its next scene would light them
 again.
 
+Give the lights other colors at sunset, whichever effects run:
+
+```yaml
+automation:
+  - alias: Colors of the sunset
+    triggers:
+      - trigger: sun
+        event: sunset
+    actions:
+      - action: select.select_option
+        target:
+          entity_id:
+            - select.shelf_gradient
+            - select.desk_gradient
+        data:
+          option: "Sunset"
+```
+
 Start a scene for an artist:
 
 ```yaml
@@ -456,7 +475,8 @@ of connected clients has it as "Home Assistant" with a few characters after it.
 - It doesn't add lights to LedFx, and of LedFx's settings it changes only the sound input
   and the brightness of all lights. LedFx's own page does the rest.
 - A login with a user name and a password in front of LedFx doesn't work, only a token.
-- Effects have no settings as entities. Use the action, or make a preset in LedFx.
+- Of the settings of an effect, only the gradient is an entity. For the others, use the
+  action, or make a preset in LedFx.
 - While another effect than Single Color runs, the light shows no color.
 
 ## If something doesn't work

@@ -531,6 +531,24 @@
     }
    }
   },
+  "/api/v2/gradients": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Gradient"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/audio/devices": {
    "get": {
     "responses": {
@@ -2822,6 +2840,29 @@
     },
     "required": [
      "type"
+    ],
+    "type": "object"
+   },
+   "Gradient": {
+    "properties": {
+     "builtin": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "value",
+     "builtin"
     ],
     "type": "object"
    },

@@ -4,7 +4,7 @@ import asyncio
 from typing import Any
 
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
@@ -98,6 +98,25 @@ async def test_preset(
     [wanted] = [preset for preset in presets if preset["name"] == other]
     shelf = await ledfx.light(lights.shelf)
     assert shelf["matching_preset_id"] == wanted["id"]
+
+
+async def test_gradient(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    select = "select.shelf_gradient"
+    assert shows(select).state == STATE_UNAVAILABLE  # Rainbow has none
+    await act(hass, "light.turn_on", SHELF, effect="Blocks")
+    assert shows(select).state == "Rainbow"  # what LedFx starts it with
+    before = (await ledfx.light(lights.shelf))["effect"]["config"]
+    await act(hass, "select.select_option", select, option="Ocean")
+    [ocean] = [g for g in await ledfx.ask("GET", "gradients") if g["name"] == "Ocean"]
+    after = (await ledfx.light(lights.shelf))["effect"]["config"]
+    assert after == before | {"gradient": ocean["id"]}
+    assert shows(select).state == "Ocean"
+    # It can be chosen for a light that is off, and doesn't switch it on.
+    await act(hass, "light.turn_off", SHELF)
+    await act(hass, "select.select_option", select, option="Sunset")
+    assert (shows(select).state, shows(SHELF).state) == ("Sunset", STATE_OFF)
 
 
 async def test_scene(

@@ -21,6 +21,7 @@ from .api import (
     Changes,
     Device,
     EffectType,
+    Gradient,
     LedFxAuthError,
     LedFxClient,
     LedFxError,
@@ -50,6 +51,7 @@ _RESOURCES: Final = frozenset(
         "config",
         "device",
         "effect",
+        "gradient",
         "integration",
         "now_playing",
         "playlist",
@@ -80,6 +82,7 @@ class LedFxData:
     effect_types: dict[str, EffectType]
     presets: dict[str, list[Preset]]  # by the effect types that lights run
     colors: dict[str, str]  # values by id
+    gradients: list[Gradient]
     audio: Audio
     track: Track | None  # the song
     update: Update
@@ -166,15 +169,18 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
 
     async def _read_all(self) -> LedFxData:
         system = await self._read_system()
-        virtuals, scenes, effect_types, colors, audio, track = await asyncio.gather(
+        # Three times, as the types of gather end at six.
+        virtuals, scenes, effect_types = await asyncio.gather(
             self.client.virtuals(),
             self.client.scenes(),
             self.client.effect_types(),
+        )
+        colors, gradients, audio, track = await asyncio.gather(
             self.client.colors(),
+            self.client.gradients(),
             self.client.audio(),
             self.client.track(),
         )
-        # Apart, as the types of gather end at six.
         brightness, playlists, player, update, mqtt_ids, devices = await asyncio.gather(
             self.client.brightness(),
             self.client.playlists(),
@@ -195,6 +201,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             effect_types={effect["type"]: effect for effect in effect_types},
             presets=await self._read_presets(_running(lights.values())),
             colors={color["id"]: color["value"] for color in colors},
+            gradients=gradients,
             audio=audio,
             track=track,
             update=update,
@@ -297,6 +304,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             data = replace(
                 data, colors={color["id"]: color["value"] for color in colors}
             )
+        if "gradient" in changed:
+            data = replace(data, gradients=await self.client.gradients())
         if "scene" in changed:
             scenes = await self.client.scenes()
             data = replace(data, scenes={scene["id"]: scene for scene in scenes})

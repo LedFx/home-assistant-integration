@@ -1,4 +1,4 @@
-"""Choices of LedFx: a preset for each light, the playlist, and the sound input."""
+"""Choices of LedFx: for each light a preset and a gradient, and for LedFx itself."""
 
 from typing import TYPE_CHECKING, Final, override
 
@@ -23,7 +23,7 @@ async def async_setup_entry(
     entry: LedFxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add what LedFx has once, and a preset for each light."""
+    """Add what LedFx has once, and what each light has."""
     async_add_entities(
         [
             LedFxPlaylist(entry.runtime_data, "playlist"),
@@ -35,6 +35,12 @@ async def async_setup_entry(
         async_add_entities,
         lambda data: data.virtuals,
         lambda virtual_id: LedFxPreset(entry.runtime_data, virtual_id),
+    )
+    async_follow(
+        entry,
+        async_add_entities,
+        lambda data: data.virtuals,
+        lambda virtual_id: LedFxGradient(entry.runtime_data, virtual_id),
     )
 
 
@@ -88,6 +94,62 @@ class LedFxPreset(LedFxLightEntity, SelectEntity):
         async with errors_for_people():
             await self.coordinator.client.apply_preset(
                 self.virtual_id, effect["type"], preset_id
+            )
+        await self.coordinator.async_refresh_virtual(self.virtual_id)
+
+
+class LedFxGradient(LedFxLightEntity, SelectEntity):
+    """The colors of the effect that a light runs. Most effects have them."""
+
+    _attr_translation_key = "gradient"
+
+    def __init__(self, coordinator: LedFxCoordinator, virtual_id: str) -> None:
+        """Set up the select."""
+        super().__init__(coordinator, virtual_id, f"{virtual_id}_gradient")
+
+    def _names(self) -> dict[str, str]:
+        """Return the names of the gradients by their ids."""
+        return unique_names(
+            (gradient["id"], gradient["name"])
+            for gradient in self.coordinator.data.gradients
+        )
+
+    @property
+    @override
+    def available(self) -> bool:
+        effect = self.virtual["effect"]
+        return (
+            super().available and effect is not None and "gradient" in effect["config"]
+        )
+
+    @property
+    @override
+    def options(self) -> list[str]:
+        return list(self._names().values())
+
+    @property
+    @override
+    def current_option(self) -> str | None:
+        effect = self.virtual["effect"]
+        # The id of a gradient, or colors, which can be those of one.
+        shown = effect["config"].get("gradient") if effect else None
+        for gradient in self.coordinator.data.gradients:
+            if shown in (gradient["id"], gradient["value"]):
+                return self._names()[gradient["id"]]
+        return None
+
+    @override
+    async def async_select_option(self, option: str) -> None:
+        """Change the colors. The light stays on or off."""
+        effect = self.virtual["effect"]
+        gradient_id = id_of_name(self._names(), option)
+        if TYPE_CHECKING:
+            # Without an effect it is unavailable, and takes only the options.
+            assert effect is not None
+            assert gradient_id is not None
+        async with errors_for_people():
+            await self.coordinator.client.adjust_effect(
+                self.virtual_id, effect["type"], {"gradient": gradient_id}
             )
         await self.coordinator.async_refresh_virtual(self.virtual_id)
 

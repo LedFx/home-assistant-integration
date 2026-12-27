@@ -117,6 +117,9 @@
       }
     },
     "select": {
+      "gradient": {
+        "name": "Gradient"
+      },
       "playlist": {
         "name": "Playlist",
         "state": {

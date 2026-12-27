@@ -128,6 +128,10 @@ class FakeLedFx:
         }
         self.now_playing: Json = {"track": None}
         self.config: Json = {"global_brightness": 1}
+        self.gradients = [
+            {"id": "grd_0000000002", "name": "Dancefloor", "value": "red, blue"},
+            {"id": "grd_0000000004", "name": "Ocean", "value": "blue, green"},
+        ]
         self.audio: Json = {
             "items": [
                 {"id": "inp_f97d96871c", "name": "Microphone"},
@@ -308,6 +312,7 @@ class FakeLedFx:
             "playlists": list(self.playlists.values()),
             "playlist-player": self.player,
             "colors": self.colors,
+            "gradients": self.gradients,
             "audio/devices": self.audio,
             "system/update": self.update,
             "config": self.config,
