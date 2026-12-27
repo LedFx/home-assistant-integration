@@ -225,7 +225,26 @@ uv run mypy
 uv run ruff check
 ```
 
-The tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`.
+These tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`, and take
+seconds. LedFx's own description of its API checks what the stand-in is asked and what it
+answers. When that changes in LedFx, cut a new copy of it:
+
+```shell
+uv run python scripts/cut_ledfx_api.py ../LedFx/openapi
+```
+
+Two scripts run it with the real ones, on Linux and with Docker. Nothing in them reaches
+your lights or your network:
+
+| Command | What it runs | How long |
+|---|---|---|
+| `scripts/try-ledfx` | The integration with LedFx's `main` | 1 minute |
+| `scripts/try-ledfx ~/dev/LedFx` | The same with your own checkout of LedFx, after `uv sync` there. No Docker | 1 minute |
+| `scripts/try-home-assistant` | A whole Home Assistant beside LedFx, with an MQTT broker | 2 minutes, and a download of 3.7 GB once |
+
+What comes after goes to pytest, such as `scripts/try-ledfx ~/dev/LedFx -k preset`. A test of
+what a light does belongs in `tests/with_ledfx`. In `tests/with_home_assistant` is only what
+needs a whole Home Assistant: its forms and texts, restarts, and MQTT.
 
 To release a version, such as 1.2.0:
 

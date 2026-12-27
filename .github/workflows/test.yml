@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 4 * * 1" # Home Assistant changes without us
+    - cron: "17 4 * * *" # LedFx and Home Assistant change without us
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,40 @@ jobs:
         if: startsWith(matrix.homeassistant, '>=')
       - run: .venv/bin/ruff check
       - run: .venv/bin/ruff format --check
+
+  # LedFx's main, as it is now. When this fails and nothing changed here, LedFx did.
+  with-ledfx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          repository: LedFx/LedFx
+          sparse-checkout: openapi
+          path: ledfx
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run pytest tests/test_contract.py --ledfx-api=ledfx/openapi
+      - run: scripts/try-ledfx ghcr.io/ledfx/ledfx:edge
+
+  with-home-assistant:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["2026.11.0", stable] # the oldest that hacs.json allows, and the newest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: scripts/try-home-assistant ghcr.io/ledfx/ledfx:edge "$VERSION"
+        env:
+          VERSION: ${{ matrix.version }}
 
   hassfest:
     runs-on: ubuntu-24.04
