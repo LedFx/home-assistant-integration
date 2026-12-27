@@ -546,6 +546,21 @@
     }
    }
   },
+  "/api/v2/now-playing": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NowPlaying"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/integrations": {
    "get": {
     "responses": {
@@ -654,6 +669,117 @@
      "type",
      "scene_id"
     ],
+    "type": "object"
+   },
+   "Artwork": {
+    "properties": {
+     "content_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gradients": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ArtworkGradients"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "height": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "width": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "src",
+     "content_type",
+     "width",
+     "height",
+     "hash",
+     "gradients"
+    ],
+    "type": "object"
+   },
+   "ArtworkGradients": {
+    "properties": {
+     "led_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "led_punchy": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "led_safe": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
     "type": "object"
    },
    "AudioDevice": {
@@ -3632,6 +3758,198 @@
     ],
     "type": "object"
    },
+   "NowPlaying": {
+    "properties": {
+     "actions": {
+      "items": {
+       "enum": [
+        "play",
+        "pause",
+        "next",
+        "previous"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "artwork": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Artwork"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "config": {
+      "$ref": "#/components/schemas/NowPlayingSettings"
+     },
+     "gradient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "local_players": {
+      "type": "boolean"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "track": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Track"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "source",
+     "actions",
+     "track",
+     "artwork",
+     "gradient",
+     "updated_at",
+     "local_players",
+     "config"
+    ],
+    "type": "object"
+   },
+   "NowPlayingAlbumArtSettings": {
+    "properties": {
+     "duration_s": {
+      "type": "integer"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "virtual_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "enabled",
+     "duration_s",
+     "virtual_ids"
+    ],
+    "type": "object"
+   },
+   "NowPlayingGradientSettings": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "variant": {
+      "enum": [
+       "led_safe",
+       "led_punchy",
+       "led_max"
+      ],
+      "type": "string"
+     },
+     "virtual_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "enabled",
+     "variant",
+     "virtual_ids"
+    ],
+    "type": "object"
+   },
+   "NowPlayingSettings": {
+    "properties": {
+     "album_art": {
+      "$ref": "#/components/schemas/NowPlayingAlbumArtSettings"
+     },
+     "gradient": {
+      "$ref": "#/components/schemas/NowPlayingGradientSettings"
+     },
+     "track_text": {
+      "$ref": "#/components/schemas/NowPlayingTrackTextSettings"
+     }
+    },
+    "required": [
+     "gradient",
+     "track_text",
+     "album_art"
+    ],
+    "type": "object"
+   },
+   "NowPlayingTrackTextSettings": {
+    "properties": {
+     "duration_s": {
+      "type": "integer"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "preset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "virtual_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "enabled",
+     "duration_s",
+     "virtual_ids",
+     "preset_id"
+    ],
+    "type": "object"
+   },
    "ObjectSchema": {
     "properties": {
      "$defs": {
@@ -4786,6 +5104,101 @@
       "type": "boolean"
      }
     },
+    "type": "object"
+   },
+   "Track": {
+    "properties": {
+     "album": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "artist": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_playing": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "position_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "song_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "artist",
+     "album",
+     "song_id",
+     "url",
+     "position_ms",
+     "duration_ms",
+     "is_playing"
+    ],
     "type": "object"
    },
    "Trouble": {

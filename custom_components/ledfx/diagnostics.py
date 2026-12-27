@@ -16,6 +16,7 @@ _PRIVATE: Final = {
     CONF_TOKEN,
     "hosts",
     "mac_addresses",
+    "track",  # the song that somebody hears
     "url",
 }
 

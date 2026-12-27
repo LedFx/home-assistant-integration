@@ -159,6 +159,21 @@ class Audio(TypedDict):
     state: str  # running, silent, failed or idle
 
 
+class Track(TypedDict):
+    """A song."""
+
+    title: str | None
+    artist: str | None
+    album: str | None
+    is_playing: bool | None  # None if the player doesn't tell
+
+
+class NowPlaying(TypedDict):
+    """The song that LedFx knows of, from a player."""
+
+    track: Track | None
+
+
 class Release(TypedDict):
     """A release of LedFx."""
 
@@ -563,6 +578,11 @@ class LedFxClient:
         await self._send(
             "PATCH", "api/v2/config", {"audio": {"audio_device_id": input_id}}
         )
+
+    async def track(self) -> Track | None:
+        """Read which song plays, or is paused."""
+        now_playing: NowPlaying = await self._get("api/v2/now-playing")
+        return now_playing["track"]
 
     async def clients(self) -> list[ConnectedClient]:
         """Read who told LedFx over a websocket who they are."""

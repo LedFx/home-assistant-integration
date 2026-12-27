@@ -87,6 +87,22 @@ class RealLedFx:
         config.write_text(new)
         return old
 
+    def _python_beside_it(self) -> list[str]:
+        """Return the command for LedFx's Python, on the same computer as LedFx."""
+        raise NotImplementedError
+
+    def run_beside(self, script: Path, *arguments: str) -> None:
+        """Start a script that ends by itself, and wait until it says a line."""
+        with script.open("rb") as code:
+            process = subprocess.Popen(  # noqa: S603
+                [*self._python_beside_it(), "-", *arguments],
+                stdin=code,
+                stdout=subprocess.PIPE,
+            )
+        assert process.stdout
+        if not process.stdout.readline():
+            raise RealLedFxError(f"{script.name} did not start")
+
     def remove(self) -> None:
         """Take away all that the tests made."""
         self.stop()
@@ -220,6 +236,10 @@ class LedFxOfACheckout(RealLedFx):
             self._process.wait()
         self._process = None
 
+    def _python_beside_it(self) -> list[str]:
+        """Return the command for LedFx's Python, on the same computer as LedFx."""
+        return [str(self._python)]
+
     def is_running(self) -> bool:
         """Return whether its process is there."""
         return self._process is not None and self._process.poll() is None
@@ -275,6 +295,10 @@ class LedFxOfAnImage(RealLedFx):
     def stop(self) -> None:
         """Stop it, as somebody would."""
         run("docker", "stop", "--time", str(_STOP_SECONDS), self.name)
+
+    def _python_beside_it(self) -> list[str]:
+        """Return the command for LedFx's Python, on the same computer as LedFx."""
+        return ["docker", "exec", "--interactive", self.name, "python"]
 
     def is_running(self) -> bool:
         """Return whether its process is there."""
