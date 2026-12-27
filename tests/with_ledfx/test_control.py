@@ -1,0 +1,224 @@
+"""What Home Assistant asks for, LedFx does, and Home Assistant shows it."""
+
+import asyncio
+from typing import Any
+
+from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
+from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.event import async_track_state_change_event
+import pytest
+
+from custom_components.ledfx.const import DOMAIN
+
+from ..conftest import Wait
+from .conftest import Lights, Shows
+from .real_ledfx import RealLedFx
+
+SHELF = "light.shelf"
+MATRIX = "light.matrix"
+SHELF_PRESET = "select.shelf_preset"
+
+pytestmark = pytest.mark.usefixtures("loaded")
+
+
+async def act(hass: HomeAssistant, action: str, entity_id: str, **data: Any) -> None:
+    """Run an action, such as light.turn_on."""
+    domain, _, name = action.partition(".")
+    await hass.services.async_call(
+        domain, name, {"entity_id": entity_id, **data}, blocking=True
+    )
+
+
+async def set_effect(hass: HomeAssistant, entity_id: str, **data: Any) -> None:
+    await act(hass, f"{DOMAIN}.set_effect", entity_id, **data)
+
+
+async def test_off_on_and_brightness(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    await act(hass, "light.turn_off", SHELF)
+    assert (await ledfx.light(lights.shelf))["active"] is False
+    assert shows(SHELF).state == STATE_OFF
+    await act(hass, "light.turn_on", SHELF, brightness_pct=40)
+    shelf = await ledfx.light(lights.shelf)
+    assert (shelf["active"], shelf["effect"]["type"]) == (True, "rainbow")
+    assert shelf["config"]["max_brightness"] == pytest.approx(0.4)
+    assert shows(SHELF).attributes["brightness"] == 102
+
+
+async def test_color(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    for color in ((255, 0, 0), (0, 0, 255)):  # starts the effect, then changes it
+        await act(hass, "light.turn_on", SHELF, rgb_color=color)
+        effect = (await ledfx.light(lights.shelf))["effect"]
+        assert effect["type"] == "single_color"
+        assert shows(SHELF).attributes["rgb_color"] == color
+
+
+async def test_on_for_a_light_that_never_ran(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    assert shows(MATRIX).state == STATE_OFF
+    await act(hass, "light.turn_on", MATRIX)
+    assert (await ledfx.light(lights.matrix))["active"]
+    assert shows(MATRIX).state == STATE_ON
+
+
+async def test_every_effect_starts_and_shows_its_name(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    names = shows(MATRIX).attributes["effect_list"]
+    types = {each["type"] for each in await ledfx.ask("GET", "schemas/effect")}
+    assert len(names) == len(types)
+    seen = set()
+    for name in names:
+        await act(hass, "light.turn_on", MATRIX, effect=name)
+        light = await ledfx.light(lights.matrix)
+        assert (name, light["active"]) == (name, True)
+        assert (name, shows(MATRIX).attributes["effect"]) == (name, name)
+        assert (name, shows("select.matrix_preset").state) != (name, "unavailable")
+        seen.add(light["effect"]["type"])
+    assert seen == types
+    # Those for rows are not offered on a strip.
+    assert set(shows(SHELF).attributes["effect_list"]) < set(names)
+
+
+async def test_preset(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    options = shows(SHELF_PRESET).attributes["options"]
+    presets = await ledfx.ask("GET", "effects/rainbow/presets")
+    assert sorted(options) == sorted(preset["name"] for preset in presets)
+    other = next(name for name in options if name != shows(SHELF_PRESET).state)
+    await act(hass, "select.select_option", SHELF_PRESET, option=other)
+    assert shows(SHELF_PRESET).state == other
+    [wanted] = [preset for preset in presets if preset["name"] == other]
+    shelf = await ledfx.light(lights.shelf)
+    assert shelf["matching_preset_id"] == wanted["id"]
+
+
+async def test_scene(
+    hass: HomeAssistant,
+    ledfx: RealLedFx,
+    lights: Lights,
+    shows: Shows,
+    wait_for: Wait,
+) -> None:
+    await ledfx.ask("POST", "scenes", {"name": "Party"})
+    await wait_for(lambda: hass.states.get("scene.ledfx_party"))
+    await ledfx.run(lights.shelf, "energy")
+    await wait_for(lambda: shows(SHELF).attributes["effect"] == "Energy")
+    await act(hass, "scene.turn_on", "scene.ledfx_party")
+    await wait_for(lambda: shows(SHELF).attributes["effect"] == "Rainbow")
+
+
+async def test_all_lights(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    await act(hass, "switch.turn_off", "switch.ledfx_all_lights")
+    assert (await ledfx.ask("GET", "system"))["lights_off"] is True
+    assert shows(SHELF).state == STATE_OFF
+    before = await ledfx.light(lights.shelf)
+    with pytest.raises(ServiceValidationError, match="All lights are off"):
+        await act(hass, "light.turn_on", SHELF, effect="Energy")
+    assert await ledfx.light(lights.shelf) == before
+    await act(hass, "switch.turn_on", "switch.ledfx_all_lights")
+    await wait_for(lambda: shows(SHELF).state == STATE_ON)
+
+
+@pytest.mark.parametrize(("state", "after"), [(STATE_ON, "Rainbow"), (STATE_OFF, None)])
+async def test_set_effect_for_a_while(
+    hass: HomeAssistant,
+    ledfx: RealLedFx,
+    lights: Lights,
+    shows: Shows,
+    wait_for: Wait,
+    state: str,
+    after: str | None,
+) -> None:
+    """The doorbell of the README. A light that is off shows no effect."""
+    await act(hass, f"light.turn_{state}", SHELF)
+    before = (await ledfx.light(lights.shelf))["effect"]
+    await set_effect(
+        hass, SHELF, effect="Single Color", settings={"color": "red"}, restore_after=1
+    )
+    assert shows(SHELF).state == STATE_ON
+    assert shows(SHELF).attributes["rgb_color"] == (255, 0, 0)
+    await wait_for(lambda: shows(SHELF).attributes["effect"] == after)
+    assert shows(SHELF).state == state
+    assert (await ledfx.light(lights.shelf))["effect"] == before
+
+
+async def test_set_effect_with_a_preset_and_settings(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights
+) -> None:
+    presets = await ledfx.ask("GET", "effects/rainbow/presets")
+    preset = next(each for each in presets if each["id"] != "reset")
+    await set_effect(
+        hass, SHELF, effect="Rainbow", preset=preset["name"], settings={"speed": 7}
+    )
+    config = (await ledfx.light(lights.shelf))["effect"]["config"]
+    given = preset["effect"]["config"] | {"speed": 7}
+    assert {name: config[name] for name in given} == given
+    await set_effect(hass, SHELF, settings={"speed": 3})
+    assert (await ledfx.light(lights.shelf))["effect"]["config"]["speed"] == 3
+
+
+@pytest.mark.parametrize(
+    ("settings", "reason"),
+    [
+        ({"color": "nocolor"}, "color: "),
+        ({"speed": 1000}, "speed: "),
+        ({"nonsense": 1}, "nonsense: "),
+        ({"color": "nocolor", "brightness": "much"}, r"brightness: .*; color: "),
+    ],
+)
+async def test_ledfx_says_what_is_wrong(
+    hass: HomeAssistant,
+    ledfx: RealLedFx,
+    lights: Lights,
+    settings: dict[str, object],
+    reason: str,
+) -> None:
+    before = await ledfx.light(lights.shelf)
+    with pytest.raises(HomeAssistantError, match=reason):
+        await set_effect(hass, SHELF, effect="Single Color", settings=settings)
+    assert (await ledfx.light(lights.shelf))["effect"] == before["effect"]
+
+
+async def test_a_light_that_fades_out_shows_off_all_the_time(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    config = {"transition_time": 2, "transition_mode": "Add"}
+    await ledfx.ask("PATCH", f"virtuals/{lights.shelf}", {"config": config})
+    await hass.async_block_till_done()
+    seen: list[str] = []
+
+    @callback
+    def note(event: Event[EventStateChangedData]) -> None:
+        if (new := event.data["new_state"]) and new.state not in seen[-1:]:
+            seen.append(new.state)
+
+    stop = async_track_state_change_event(hass, SHELF, note)
+    await act(hass, "light.turn_off", SHELF)
+    assert shows(SHELF).state == STATE_OFF
+    await asyncio.sleep(2.5)
+    assert seen == [STATE_OFF]
+    # Pressed again in the middle of it.
+    await act(hass, "light.turn_on", SHELF)
+    await act(hass, "light.turn_off", SHELF)
+    await asyncio.sleep(0.5)
+    await act(hass, "light.turn_on", SHELF, effect="Energy")
+    await asyncio.sleep(2.5)
+    stop()
+    assert seen == [STATE_OFF, STATE_ON, STATE_OFF, STATE_ON]
+    shelf = await ledfx.light(lights.shelf)
+    assert (shelf["active"], shelf["effect"]["type"]) == (True, "energy")
+
+
+async def test_actions_of_the_light_are_there(hass: HomeAssistant) -> None:
+    assert hass.services.has_service(LIGHT_DOMAIN, "turn_on")
+    assert hass.services.has_service(DOMAIN, "set_effect")

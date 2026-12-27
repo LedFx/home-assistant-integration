@@ -1,0 +1,32 @@
+#!/bin/bash
+# try-ledfx [LEDFX] [options of pytest...]
+#
+# Says whether the integration works with a LedFx: one that you work on, or an image.
+#
+#   scripts/try-ledfx ~/dev/LedFx                     your checkout, as it is now
+#   scripts/try-ledfx ~/dev/LedFx -k every_effect     one test of them
+#   scripts/try-ledfx ghcr.io/ledfx/ledfx:3.0.0       an image. Without one: LedFx's main
+#
+# A checkout runs without a network, so that it reaches no lights and no broker, and it
+# hears no microphone. Linux only: it needs unprivileged user namespaces.
+set -euo pipefail
+
+ledfx=${1:-ghcr.io/ledfx/ledfx:edge}
+shift || true
+[ -d "$ledfx" ] && ledfx=$(realpath "$ledfx")
+cd "$(dirname "$0")/.."
+# CI makes this environment itself, with the Home Assistant that it tests.
+[ -n "${CI:-}" ] || uv sync --quiet
+pytest=$PWD/.venv/bin/pytest
+
+if [ ! -d "$ledfx" ]; then
+    docker pull --quiet "$ledfx" || docker image inspect "$ledfx" > /dev/null
+    exec "$pytest" tests/with_ledfx --ledfx="$ledfx" "$@"
+fi
+exec unshare --user --map-root-user --net --mount --pid --fork --mount-proc --kill-child \
+    bash -c '
+        ip link set lo up
+        [ ! -d /mnt/wslg ] || mount -t tmpfs none /mnt/wslg
+        exec "$@"
+    ' bash "$pytest" tests/test_contract.py tests/with_ledfx \
+    --ledfx="$ledfx" --ledfx-api="$ledfx/openapi" "$@"
