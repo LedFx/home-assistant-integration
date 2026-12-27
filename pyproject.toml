@@ -14,6 +14,10 @@ dev = [
     "trustme",
 ]
 
+[tool.uv]
+# Home Assistant's tests don't start with a newer one than it was released with.
+constraint-dependencies = ["habluetooth<8"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
