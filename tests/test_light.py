@@ -6,6 +6,7 @@ from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN, ColorMode
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+import probatio
 import pytest
 
 from custom_components.ledfx.const import DOMAIN
@@ -281,3 +282,52 @@ async def test_command_while_only_the_proxy_answers(
     ledfx.problem = (502, {})
     with pytest.raises(HomeAssistantError, match="Could not connect"):
         await call(hass, "turn_off", SHELF_LIGHT)
+
+
+async def flash(hass: HomeAssistant, *entity_ids: str, **data: Any) -> None:
+    await hass.services.async_call(
+        DOMAIN, "flash", {"entity_id": list(entity_ids), **data}, blocking=True
+    )
+
+
+@pytest.mark.parametrize(
+    ("color", "asked"), [([255, 120, 0], "#ff7800"), ("red", "red")]
+)
+async def test_flash(
+    hass: HomeAssistant, ledfx: FakeLedFx, color: object, asked: str
+) -> None:
+    await call(hass, "turn_on", MATRIX_LIGHT)
+    ledfx.changes()
+    await flash(hass, SHELF_LIGHT, MATRIX_LIGHT, color=color, duration=2)
+    [(method, path, body)] = ledfx.changes()  # one, so that they flash together
+    assert (method, path) == ("POST", "flashes")
+    assert body
+    assert set(body.pop("virtual_ids")) == {SHELF, MATRIX}
+    assert body == {"color": asked, "hold_ms": 2000, "fade_ms": 500}
+
+
+async def test_only_lights_that_are_on_flash(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    await flash(hass, SHELF_LIGHT, MATRIX_LIGHT, color="red", fade=0)
+    [(_, _, body)] = ledfx.changes()
+    assert body
+    assert body["virtual_ids"] == [SHELF]
+    # An automation goes on when none is.
+    await flash(hass, MATRIX_LIGHT, color="red")
+    switch = {"entity_id": "switch.ledfx_all_lights"}
+    await hass.services.async_call("switch", "turn_off", switch, blocking=True)
+    ledfx.changes()
+    await flash(hass, SHELF_LIGHT, color="red")
+    assert ledfx.changes() == []
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"color": [1, 2]}, {"color": "red", "duration": 61}, {"duration": 1}]
+)
+async def test_flash_refuses(
+    hass: HomeAssistant, ledfx: FakeLedFx, wrong: dict[str, object]
+) -> None:
+    with pytest.raises(probatio.Invalid):
+        await flash(hass, SHELF_LIGHT, **wrong)
+    assert ledfx.changes() == []

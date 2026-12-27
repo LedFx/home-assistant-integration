@@ -453,6 +453,21 @@ class LedFxClient:
             {"type": effect_type, "preset_id": preset_id},
         )
 
+    async def flash(
+        self, virtual_ids: list[str], color: str, *, hold_s: float, fade_s: float
+    ) -> None:
+        """Show a color over what lights run. LedFx passes over those that are off."""
+        await self._send(
+            "POST",
+            "api/v2/flashes",
+            {
+                "virtual_ids": list(virtual_ids),
+                "color": color,
+                "hold_ms": hold_s * 1000,
+                "fade_ms": fade_s * 1000,
+            },
+        )
+
     async def activate_scene(self, scene_id: str) -> SceneActivation:
         """Give the lights what a scene has for them."""
         activation: SceneActivation = await self._send(

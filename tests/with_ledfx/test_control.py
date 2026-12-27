@@ -203,6 +203,30 @@ async def test_set_effect_for_a_while(
     assert (await ledfx.light(lights.shelf))["effect"] == before
 
 
+async def test_flash(hass: HomeAssistant, ledfx: RealLedFx, lights: Lights) -> None:
+    async def until_it_is(color: tuple[int, int, int]) -> None:
+        async with asyncio.timeout(5):
+            while await ledfx.color_shown(lights.shelf) != color:
+                await asyncio.sleep(0.02)
+
+    await ledfx.run(lights.shelf, "single_color", color="blue")
+    await until_it_is((0, 0, 255))
+    before = await ledfx.light(lights.shelf)
+    both = {"entity_id": [SHELF, MATRIX], "color": [255, 0, 0]}
+    await hass.services.async_call(
+        DOMAIN, "flash", both | {"duration": 1, "fade": 0}, blocking=True
+    )
+    await until_it_is((255, 0, 0))
+    assert await ledfx.light(lights.shelf) == before  # the effect goes on below it
+    assert not (await ledfx.light(lights.matrix))["active"]
+    await until_it_is((0, 0, 255))
+    # LedFx knows its colors by name too, and says what it doesn't know.
+    await act(hass, f"{DOMAIN}.flash", SHELF, color="lime", duration=1)
+    await until_it_is((0, 255, 0))
+    with pytest.raises(ServiceValidationError, match="color: "):
+        await act(hass, f"{DOMAIN}.flash", SHELF, color="nocolor")
+
+
 async def test_set_effect_with_a_preset_and_settings(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights
 ) -> None:

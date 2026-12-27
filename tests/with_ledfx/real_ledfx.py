@@ -17,7 +17,7 @@ import time
 from typing import Any
 from uuid import uuid4
 
-from aiohttp import ClientSession
+from aiohttp import ClientSession, WSMsgType
 
 Json = Any
 
@@ -120,6 +120,19 @@ class RealLedFx:
         """Start an effect."""
         effect = {"type": effect_type, "config": config}
         await self.ask("PUT", f"virtuals/{light_id}/effect", effect)
+
+    async def color_shown(self, light_id: str) -> tuple[int, int, int]:
+        """Return the color of a light's last LED, as LedFx draws it now."""
+        assert self.session
+        url = f"http://{self.host}:{self.port}/api/v2/websocket"
+        async with self.session.ws_connect(url) as socket:
+            look = {"type": "subscribe_virtual_preview", "id": 1}
+            await socket.send_json(look | {"virtual_id": light_id})
+            async for message in socket:
+                if message.type is WSMsgType.BINARY:
+                    red, green, blue = message.data[-3:]
+                    return red, green, blue
+        raise RealLedFxError("LedFx ended the connection")
 
     async def add_playlist(
         self, name: str, light_id: str, effects: Sequence[str], seconds: float
