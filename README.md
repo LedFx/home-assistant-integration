@@ -74,6 +74,7 @@ LedFx itself is a device too:
 | Pause playlist | On, the playlist stays at its scene. Unavailable while none plays |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
+| Update | Whether there is a newer LedFx, with what is new in it. LedFx asks GitHub for that only if you turned on **Check for updates** in its settings. Until then this is unknown, and Home Assistant never makes it ask. If LedFx is an app of this Home Assistant, the app has an update entity of its own, and this one isn't there |
 
 A light, scene or preset that you add, rename or delete in LedFx changes here too, at
 once. A renamed light keeps its entity ID, so automations go on working.
@@ -321,6 +322,23 @@ automation:
 
 End the playlist before you turn the lights off, as here. Its next scene would light them
 again.
+
+Tell somebody that a newer LedFx is out:
+
+```yaml
+automation:
+  - alias: A newer LedFx
+    triggers:
+      - trigger: state
+        entity_id: update.ledfx_update
+        to: "on"
+    actions:
+      - action: notify.notify
+        data:
+          message: "LedFx {{ state_attr('update.ledfx_update', 'latest_version') }} is out"
+```
+
+Home Assistant can't install it. LedFx's own page can, or says how you get it.
 
 ## Coming from MQTT
 

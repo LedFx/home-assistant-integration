@@ -37,6 +37,7 @@ async def test_which_entities_there_are(
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
         "switch.ledfx_pause_playlist": f"{LEDFX_ID}_pause_playlist",
         "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
+        "update.ledfx_update": f"{LEDFX_ID}_update",
     }
 
 
