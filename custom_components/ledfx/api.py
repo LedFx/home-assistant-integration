@@ -39,6 +39,7 @@ class System(TypedDict):
     id: str | None  # None in safe mode
     version: str
     lights_off: bool
+    sending_paused: bool
     config_error: str | None  # why LedFx is in safe mode
 
 
@@ -437,6 +438,10 @@ class LedFxClient:
     async def set_lights_off(self, off: bool) -> None:
         """Make all lights dark, or end that."""
         await self._send("PATCH", "api/v2/system", {"lights_off": off})
+
+    async def set_sending_paused(self, paused: bool) -> None:
+        """Stop sending to the lights, or go on. What they run goes on."""
+        await self._send("PATCH", "api/v2/system", {"sending_paused": paused})
 
     async def choose_audio_input(self, input_id: str) -> None:
         """Listen to an input."""

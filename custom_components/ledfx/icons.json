@@ -24,6 +24,12 @@
         "state": {
           "off": "mdi:lightbulb-group-off"
         }
+      },
+      "send_to_the_lights": {
+        "default": "mdi:play-network",
+        "state": {
+          "off": "mdi:pause-circle"
+        }
       }
     }
   },

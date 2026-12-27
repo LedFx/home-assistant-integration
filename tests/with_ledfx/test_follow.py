@@ -96,6 +96,15 @@ async def test_all_lights_off(ledfx: RealLedFx, shows: Shows, wait_for: Wait) ->
     assert shows(SHELF).state == STATE_OFF
 
 
+async def test_sending_is_paused(
+    ledfx: RealLedFx, shows: Shows, wait_for: Wait
+) -> None:
+    switch = "switch.ledfx_send_to_the_lights"
+    assert shows(switch).state == STATE_ON
+    await ledfx.ask("PATCH", "system", {"sending_paused": True})
+    await wait_for(lambda: shows(switch).state == STATE_OFF)
+
+
 async def test_sound(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
 ) -> None:

@@ -67,6 +67,7 @@ LedFx itself is a device too:
 |---|---|
 | Scenes | One for each scene of LedFx |
 | All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
+| Send to the lights | Off, LedFx sends no more pictures, so that another program can have the lights. See [below](#give-the-lights-to-another-program) |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
 
@@ -89,6 +90,40 @@ It starts an effect with settings of your choice, or changes the one that runs.
 | `restore_after` | After how many seconds the light goes back to what it showed before |
 
 LedFx says what is wrong with a setting, and the action fails with that message.
+
+### Give the lights to another program
+
+While **Send to the lights** is off, what runs on the lights goes on, and it shows again
+once the switch is on. Starting an effect or a scene works meanwhile, but nobody sees it.
+
+What the lights show then depends on **Dark when a light stops** in LedFx's settings. It
+is on unless you changed it, and all lights stay dark. Turn it off once to let another
+program have them: a WLED then goes back to its own effect, and others keep the last
+picture. LedFx doesn't save the pause: after a restart of LedFx it sends again.
+
+Leave the lights behind the TV to Hyperion while the TV is on:
+
+```yaml
+automation:
+  - alias: Lights follow the TV
+    triggers:
+      - trigger: state
+        entity_id: media_player.tv
+        to: "on"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.ledfx_send_to_the_lights
+  - alias: Lights follow the music again
+    triggers:
+      - trigger: state
+        entity_id: media_player.tv
+        to: "off"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.ledfx_send_to_the_lights
+```
 
 ## Examples
 

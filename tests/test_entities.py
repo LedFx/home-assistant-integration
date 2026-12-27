@@ -31,6 +31,7 @@ async def test_which_entities_there_are(
         "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
         "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
+        "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
     }
 
 
@@ -103,17 +104,38 @@ async def test_sound(hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait) -> N
     await wait_for(lambda: value(hass, "binary_sensor.ledfx_sound") == STATE_OFF)
 
 
-async def test_all_lights(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
-    assert value(hass, "switch.ledfx_all_lights") == STATE_ON
-    for action, off, shown in (
+@pytest.mark.parametrize(
+    ("entity_id", "field"),
+    [
+        ("switch.ledfx_all_lights", "lights_off"),
+        ("switch.ledfx_send_to_the_lights", "sending_paused"),
+    ],
+)
+async def test_switches(
+    hass: HomeAssistant, ledfx: FakeLedFx, entity_id: str, field: str
+) -> None:
+    assert value(hass, entity_id) == STATE_ON
+    for action, is_off, shown in (
         ("turn_off", True, STATE_OFF),
         ("turn_on", False, STATE_ON),
     ):
         await hass.services.async_call(
-            "switch", action, {"entity_id": "switch.ledfx_all_lights"}, blocking=True
+            "switch", action, {"entity_id": entity_id}, blocking=True
         )
-        assert ledfx.changes() == [("PATCH", "system", {"lights_off": off})]
-        assert value(hass, "switch.ledfx_all_lights") == shown
+        assert ledfx.changes() == [("PATCH", "system", {field: is_off})]
+        assert value(hass, entity_id) == shown
+
+
+async def test_a_light_can_start_while_nothing_is_sent(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    """It shows once LedFx sends again. That is no reason to stop an automation."""
+    ledfx.system["sending_paused"] = True
+    await ledfx.tell("system")
+    await hass.services.async_call(
+        "light", "turn_on", {"entity_id": "light.matrix"}, blocking=True
+    )
+    assert value(hass, "light.matrix") == STATE_ON
 
 
 @pytest.mark.parametrize(

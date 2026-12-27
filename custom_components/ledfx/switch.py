@@ -1,5 +1,6 @@
-"""The switch for all lights of LedFx at once."""
+"""The switches for all lights of LedFx at once."""
 
+from abc import abstractmethod
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity
@@ -18,11 +19,39 @@ async def async_setup_entry(
     entry: LedFxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the switch."""
-    async_add_entities([LedFxAllLights(entry.runtime_data, "all_lights")])
+    """Add the switches."""
+    async_add_entities(
+        [
+            LedFxAllLights(entry.runtime_data, "all_lights"),
+            LedFxSending(entry.runtime_data, "send_to_the_lights"),
+        ]
+    )
 
 
-class LedFxAllLights(LedFxEntity, SwitchEntity):
+class LedFxSwitch(LedFxEntity, SwitchEntity):
+    """A switch for LedFx itself."""
+
+    @abstractmethod
+    async def _set(self, on: bool) -> None:
+        """Ask LedFx for it."""
+
+    async def _set_and_show(self, on: bool) -> None:
+        async with errors_for_people():
+            await self._set(on)
+        await self.coordinator.async_refresh_resource("system")
+
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn it on."""
+        await self._set_and_show(True)
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn it off."""
+        await self._set_and_show(False)
+
+
+class LedFxAllLights(LedFxSwitch):
     """Off makes all lights dark. What runs on them goes on, and shows again."""
 
     _attr_translation_key = "all_lights"
@@ -33,16 +62,20 @@ class LedFxAllLights(LedFxEntity, SwitchEntity):
         return not self.coordinator.data.system["lights_off"]
 
     @override
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Show again what the lights run."""
-        await self._set_lights_off(False)
+    async def _set(self, on: bool) -> None:
+        await self.coordinator.client.set_lights_off(not on)
+
+
+class LedFxSending(LedFxSwitch):
+    """Off leaves the lights to themselves, or to another program."""
+
+    _attr_translation_key = "send_to_the_lights"
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        return not self.coordinator.data.system["sending_paused"]
 
     @override
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Make all lights dark."""
-        await self._set_lights_off(True)
-
-    async def _set_lights_off(self, off: bool) -> None:
-        async with errors_for_people():
-            await self.coordinator.client.set_lights_off(off)
-        await self.coordinator.async_refresh_resource("system")
+    async def _set(self, on: bool) -> None:
+        await self.coordinator.client.set_sending_paused(not on)

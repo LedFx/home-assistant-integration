@@ -129,6 +129,22 @@ async def test_all_lights(
     await wait_for(lambda: shows(SHELF).state == STATE_ON)
 
 
+async def test_send_to_the_lights(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    switch = "switch.ledfx_send_to_the_lights"
+    await act(hass, "switch.turn_off", switch)
+    assert (await ledfx.ask("GET", "system"))["sending_paused"] is True
+    assert shows(switch).state == STATE_OFF
+    # What runs goes on meanwhile, and something else can start.
+    assert shows(SHELF).state == STATE_ON
+    await act(hass, "light.turn_on", SHELF, effect="Energy")
+    assert (await ledfx.light(lights.shelf))["effect"]["type"] == "energy"
+    await act(hass, "switch.turn_on", switch)
+    assert (await ledfx.ask("GET", "system"))["sending_paused"] is False
+    assert shows(switch).state == STATE_ON
+
+
 @pytest.mark.parametrize(("state", "after"), [(STATE_ON, "Rainbow"), (STATE_OFF, None)])
 async def test_set_effect_for_a_while(
     hass: HomeAssistant,
