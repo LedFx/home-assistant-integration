@@ -74,7 +74,7 @@ class FakeLedFx:
             "last_effect_id": "rainbow",
             "matching_preset_id": "reset",
         }
-        self.scenes = {PARTY: {"id": PARTY, "name": "Party", "active": False}}
+        self.scenes: Json = {PARTY: {"id": PARTY, "name": "Party", "active": False}}
         self.not_set: list[Json] = []
         self.effect_types = [
             {"type": "rainbow", "name": "Rainbow", "uses_rows": False},

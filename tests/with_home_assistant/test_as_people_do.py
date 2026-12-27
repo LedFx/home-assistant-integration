@@ -41,6 +41,7 @@ async def test_entities(home: RealHomeAssistant, entry: str, becomes: Becomes) -
         "scene.ledfx_party",
         "select.ledfx_sound_input",
         "select.shelf_preset",
+        "sensor.ledfx_scene",
         "switch.ledfx_all_lights",
         "switch.ledfx_send_to_the_lights",
     }

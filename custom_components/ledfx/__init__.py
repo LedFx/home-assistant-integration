@@ -32,6 +32,7 @@ PLATFORMS: Final = (
     Platform.LIGHT,
     Platform.SCENE,
     Platform.SELECT,
+    Platform.SENSOR,
     Platform.SWITCH,
 )
 

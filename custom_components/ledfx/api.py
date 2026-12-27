@@ -83,6 +83,7 @@ class Scene(TypedDict):
 
     id: str
     name: str
+    active: bool  # whether its lights show what it gives them
 
 
 class NotSet(TypedDict):

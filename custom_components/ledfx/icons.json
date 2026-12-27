@@ -18,6 +18,11 @@
         "default": "mdi:microphone"
       }
     },
+    "sensor": {
+      "scene": {
+        "default": "mdi:palette"
+      }
+    },
     "switch": {
       "all_lights": {
         "default": "mdi:lightbulb-group",

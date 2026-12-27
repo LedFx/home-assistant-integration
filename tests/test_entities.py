@@ -30,6 +30,7 @@ async def test_which_entities_there_are(
         "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
         "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
         "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
+        "sensor.ledfx_scene": f"{LEDFX_ID}_scene",
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
         "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
     }
@@ -192,6 +193,46 @@ async def test_scene_that_could_not_set_a_light(
         await activate_party(hass)
 
 
+async def test_the_scene_that_shows(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    async def show(*active: str, lights_off: bool = False) -> None:
+        for scene_id, scene in ledfx.scenes.items():
+            scene["active"] = scene_id in active
+        ledfx.system["lights_off"] = lights_off
+        await ledfx.tell("scene")
+        await ledfx.tell("system")
+
+    async def shows(name: str) -> None:
+        await wait_for(lambda: value(hass, "sensor.ledfx_scene") == name)
+
+    assert value(hass, "sensor.ledfx_scene") == STATE_UNKNOWN
+    # Two for other lights, and with the same name.
+    ledfx.scenes["scn_a"] = {"id": "scn_a", "name": "Calm", "active": False}
+    ledfx.scenes["scn_b"] = {"id": "scn_b", "name": "Calm", "active": False}
+    await show(PARTY)
+    await shows("Party")
+    sensor = hass.states.get("sensor.ledfx_scene")
+    assert sensor
+    assert sensor.attributes["options"] == ["Party", "Calm", "Calm (2)"]
+    # The one that came last, until its lights show something else.
+    await show(PARTY, "scn_a", "scn_b")
+    await shows("Calm (2)")
+    await show(PARTY, "scn_b")
+    ledfx.scenes["scn_b"]["name"] = "Quiet"
+    await ledfx.tell("scene", "scn_b")
+    await shows("Quiet")
+    await show(PARTY)
+    await shows("Party")
+    await show(PARTY, lights_off=True)
+    await shows(STATE_UNKNOWN)
+    await show(PARTY)
+    await shows("Party")
+    del ledfx.scenes[PARTY]
+    await ledfx.tell("scene", PARTY)
+    await shows(STATE_UNKNOWN)
+
+
 async def test_new_renamed_and_deleted(
     hass: HomeAssistant, ledfx: FakeLedFx, loaded: MockConfigEntry, wait_for: Wait
 ) -> None:
@@ -209,7 +250,7 @@ async def test_new_renamed_and_deleted(
         "id": "vrt_new",
         "name": "Lamp",
     }
-    ledfx.scenes["scn_new"] = {"id": "scn_new", "name": "Calm"}
+    ledfx.scenes["scn_new"] = {"id": "scn_new", "name": "Calm", "active": False}
     await ledfx.tell("virtual", "vrt_new")
     await ledfx.tell("scene")
     await wait_for(
