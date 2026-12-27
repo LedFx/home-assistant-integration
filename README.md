@@ -95,6 +95,24 @@ It starts an effect with settings of your choice, or changes the one that runs.
 
 LedFx says what is wrong with a setting, and the action fails with that message.
 
+### The action `ledfx.flash`
+
+It shows a color for a moment, over the effect that runs. The effect goes on below it.
+
+| Field | What it does |
+|---|---|
+| `color` | Red, green and blue as `[255, 0, 0]`, or a color that LedFx knows, such as `red` |
+| `duration` | How many seconds the color stays, up to 60. Without it, half a second |
+| `fade` | How many seconds it then takes to fade away, up to 60. Without it, half a second |
+
+Which one to take for a doorbell or an alarm:
+
+| You want | Take |
+|---|---|
+| A short sign on the lights that are on | `ledfx.flash`. Lights that are off stay off, and nothing fails if all of them are |
+| A sign on every light, also those that are off | `ledfx.set_effect` with `restore_after`. A light that was off goes off again |
+| Another effect than a plain color, or longer than a minute | `ledfx.set_effect` with `restore_after` |
+
 ### Give the lights to another program
 
 While **Send to the lights** is off, what runs on the lights goes on, and it shows again
@@ -150,6 +168,29 @@ automation:
           settings:
             color: red
           restore_after: 10
+```
+
+Flash three times when the washing machine is done, without a break in the effect:
+
+```yaml
+automation:
+  - alias: The washing is done
+    triggers:
+      - trigger: state
+        entity_id: sensor.washing_machine
+        to: "done"
+    actions:
+      - repeat:
+          count: 3
+          sequence:
+            - action: ledfx.flash
+              target:
+                entity_id:
+                  - light.shelf
+                  - light.desk
+              data:
+                color: [0, 80, 255]
+            - delay: 1.5
 ```
 
 Start a scene when LedFx hears music, and turn the lights off after five quiet minutes:

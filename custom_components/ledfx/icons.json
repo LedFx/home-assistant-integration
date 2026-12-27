@@ -53,6 +53,9 @@
     }
   },
   "services": {
+    "flash": {
+      "service": "mdi:flash"
+    },
     "set_effect": {
       "service": "mdi:auto-fix"
     }

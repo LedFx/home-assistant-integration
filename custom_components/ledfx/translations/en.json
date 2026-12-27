@@ -202,6 +202,24 @@
     }
   },
   "services": {
+    "flash": {
+      "description": "Flashes lights in a color. The effects go on below it. Lights that are off stay off.",
+      "fields": {
+        "color": {
+          "description": "The color of the flash.",
+          "name": "Color"
+        },
+        "duration": {
+          "description": "How many seconds the color stays.",
+          "name": "Duration"
+        },
+        "fade": {
+          "description": "How many seconds it then takes to fade away.",
+          "name": "Fade"
+        }
+      },
+      "name": "Flash"
+    },
     "set_effect": {
       "description": "Starts an effect on a light, with a preset or settings of your choice, or changes settings of the effect that runs.",
       "fields": {

@@ -315,17 +315,10 @@ class FakeLedFx:
                 return web.json_response({})
             case "POST", ["scenes", _, "activate"]:
                 return web.json_response({"not_set": self.not_set, "switched_off": []})
-            case "POST", ["playlists", playlist_id, "start"]:
-                self.player = {"playlist_id": playlist_id, "paused": False}
-                return web.json_response(self.player)
-            case "POST", ["playlist-player", "stop"]:
-                self.player = {"playlist_id": None, "paused": False}
-                return web.json_response(self.player)
-            case "POST", ["playlist-player", "next" | "previous"]:
-                return web.json_response(self.player)
-            case "PATCH", ["playlist-player"]:
-                self.player |= body
-                return web.json_response(self.player)
+            case "POST", ["flashes"]:
+                return web.json_response({"id": "fls_4m7x2k9qwe"}, status=201)
+            case _, ["playlists" | "playlist-player", *command]:
+                return self._play(command, body)
             case "DELETE", ["integrations", integration_id]:
                 self.integrations = [
                     integration
@@ -334,6 +327,16 @@ class FakeLedFx:
                 ]
                 return web.Response(status=204)
         raise AssertionError(f"The integration doesn't use {method} {path}")
+
+    def _play(self, command: list[str], body: Json) -> web.Response:
+        match command:
+            case [playlist_id, "start"]:
+                self.player = {"playlist_id": playlist_id, "paused": False}
+            case ["stop"]:
+                self.player = {"playlist_id": None, "paused": False}
+            case []:
+                self.player |= body
+        return web.json_response(self.player)
 
     def _start(self, virtual_id: str, effect_type: str, config: Json) -> None:
         self.virtuals[virtual_id] |= {

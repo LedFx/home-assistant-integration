@@ -212,6 +212,31 @@
     }
    }
   },
+  "/api/v2/flashes": {
+   "post": {
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Flash"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlashCreate"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
   "/api/v2/scenes": {
    "get": {
     "responses": {
@@ -1942,6 +1967,84 @@
      "snapcast_flac",
      "local_players"
     ],
+    "type": "object"
+   },
+   "Flash": {
+    "properties": {
+     "brightness": {
+      "type": "number"
+     },
+     "color": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "virtual_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "color",
+     "brightness",
+     "virtual_ids",
+     "ends_at"
+    ],
+    "type": "object"
+   },
+   "FlashCreate": {
+    "additionalProperties": false,
+    "properties": {
+     "brightness": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+     },
+     "color": {
+      "maxLength": 256,
+      "minLength": 1,
+      "type": "string"
+     },
+     "fade_ms": {
+      "maximum": 60000,
+      "minimum": 0,
+      "type": "number"
+     },
+     "hold_ms": {
+      "maximum": 60000,
+      "minimum": 0,
+      "type": "number"
+     },
+     "ramp_ms": {
+      "maximum": 60000,
+      "minimum": 0,
+      "type": "number"
+     },
+     "virtual_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "pattern": "^vrt_[0123456789abcdefghjkmnpqrstvwxyz]{10}$",
+         "type": "string"
+        },
+        "maxItems": 1024,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
     "type": "object"
    },
    "GoDark": {
