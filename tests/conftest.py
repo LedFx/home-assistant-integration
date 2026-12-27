@@ -37,6 +37,16 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="FOLDER",
         help="LedFx's description of its API: the folder openapi of its checkout",
     )
+    group.addoption(
+        "--ledfx",
+        metavar="IMAGE_OR_FOLDER",
+        help="run the tests in with_ledfx against this LedFx. See scripts/try-ledfx",
+    )
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    """Leave out the tests that need more than this folder, unless asked for."""
+    return (collection_path.name == "with_ledfx" and not config.option.ledfx) or None
 
 
 @pytest.fixture(scope="session")
