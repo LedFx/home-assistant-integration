@@ -69,6 +69,9 @@ LedFx itself is a device too:
 | Scene | The scene that the lights show, whoever started it: Home Assistant, LedFx's page or a playlist. It is unknown while they show something else. Of several at once, it is the one that came last |
 | All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
 | Send to the lights | Off, LedFx sends no more pictures, so that another program can have the lights. See [below](#give-the-lights-to-another-program) |
+| Playlist | Starts one of LedFx's playlists, and shows which one plays. **No playlist** ends it, and the lights stay as they are |
+| Next scene, Previous scene | Another scene of the playlist. Unavailable while none plays |
+| Pause playlist | On, the playlist stays at its scene. Unavailable while none plays |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
 
@@ -207,6 +210,40 @@ automation:
 
 A light that turns red for a moment, when somebody rings, ends the scene for as long.
 Put `for: "00:00:15"` into the second trigger if that matters.
+
+Play a playlist from sunset on, and end it when everybody has left. In an automation, **No
+playlist** is `none`:
+
+```yaml
+automation:
+  - alias: Scenes for the evening
+    triggers:
+      - trigger: sun
+        event: sunset
+    actions:
+      - action: select.select_option
+        target:
+          entity_id: select.ledfx_playlist
+        data:
+          option: "Evening"
+  - alias: Dark when everybody has left
+    triggers:
+      - trigger: state
+        entity_id: zone.home
+        to: "0"
+    actions:
+      - action: select.select_option
+        target:
+          entity_id: select.ledfx_playlist
+        data:
+          option: "none"
+      - action: light.turn_off
+        target:
+          entity_id: light.shelf
+```
+
+End the playlist before you turn the lights off, as here. Its next scene would light them
+again.
 
 ## Coming from MQTT
 

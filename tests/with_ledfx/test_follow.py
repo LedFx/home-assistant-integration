@@ -5,7 +5,12 @@ from itertools import count
 import math
 import struct
 
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
+from homeassistant.const import (
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -73,16 +78,21 @@ async def test_the_scene_that_shows(
 async def test_a_playlist_changes_the_lights(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
 ) -> None:
-    scenes = []
-    for effect in ("energy", "rainbow"):
-        await ledfx.run(lights.shelf, effect)
-        scenes.append(await ledfx.ask("POST", "scenes", {"name": effect}))
-    items = [{"scene_id": scene["id"], "duration_ms": 1500} for scene in scenes]
-    evening = await ledfx.ask("POST", "playlists", {"name": "Both", "items": items})
-    await ledfx.ask("POST", f"playlists/{evening['id']}/start", {})
+    playlist, pause = "select.ledfx_playlist", "switch.ledfx_pause_playlist"
+    effects = ("energy", "rainbow")
+    both = await ledfx.add_playlist("Both", lights.shelf, effects, 1.5)
+    await wait_for(lambda: "Both" in shows(playlist).attributes["options"])
+    assert (shows(playlist).state, shows(pause).state) == ("none", STATE_UNAVAILABLE)
+    await ledfx.ask("POST", f"playlists/{both}/start", {})
+    await wait_for(lambda: shows(playlist).state == "Both")
     await wait_for(lambda: shows(SHELF).attributes["effect"] == "Energy")
     await wait_for(lambda: shows(SHELF).attributes["effect"] == "Rainbow")
-    await ledfx.ask("POST", "playlist-player/stop")
+    await ledfx.ask("PATCH", "playlist-player", {"paused": True})
+    await wait_for(lambda: shows(pause).state == STATE_ON)
+    await ledfx.ask("DELETE", f"playlists/{both}")
+    await wait_for(lambda: shows(playlist).state == "none")
+    await wait_for(lambda: shows(playlist).attributes["options"] == ["none"])
+    assert shows(pause).state == STATE_UNAVAILABLE
 
 
 async def test_helpers_of_a_blender(

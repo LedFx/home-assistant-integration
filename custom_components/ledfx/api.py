@@ -86,6 +86,20 @@ class Scene(TypedDict):
     active: bool  # whether its lights show what it gives them
 
 
+class Playlist(TypedDict):
+    """Scenes that play one after another."""
+
+    id: str
+    name: str
+
+
+class PlaylistPlayer(TypedDict):
+    """What plays the playlists, one at a time."""
+
+    playlist_id: str | None  # None while none plays
+    paused: bool
+
+
 class NotSet(TypedDict):
     """A light that a scene could not set, and why."""
 
@@ -336,6 +350,16 @@ class LedFxClient:
         scenes: list[Scene] = await self._get("api/v2/scenes")
         return scenes
 
+    async def playlists(self) -> list[Playlist]:
+        """Read all playlists."""
+        playlists: list[Playlist] = await self._get("api/v2/playlists")
+        return playlists
+
+    async def playlist_player(self) -> PlaylistPlayer:
+        """Read which playlist plays."""
+        player: PlaylistPlayer = await self._get("api/v2/playlist-player")
+        return player
+
     async def presets(self, effect_type: str) -> list[Preset]:
         """Read the presets of an effect type. One that LedFx lost has none."""
         try:
@@ -435,6 +459,20 @@ class LedFxClient:
             "POST", f"api/v2/scenes/{scene_id}/activate"
         )
         return activation
+
+    async def start_playlist(self, playlist_id: str) -> None:
+        """Play a playlist from its beginning, in place of the one that plays."""
+        await self._send("POST", f"api/v2/playlists/{playlist_id}/start")
+
+    async def control_playlist(
+        self, command: Literal["next", "previous", "stop"]
+    ) -> None:
+        """Go to another scene of the playlist, or end it: the lights then stay so."""
+        await self._send("POST", f"api/v2/playlist-player/{command}")
+
+    async def pause_playlist(self, paused: bool) -> None:
+        """Stay at the scene that plays, or go on."""
+        await self._send("PATCH", "api/v2/playlist-player", {"paused": paused})
 
     async def set_lights_off(self, off: bool) -> None:
         """Make all lights dark, or end that."""

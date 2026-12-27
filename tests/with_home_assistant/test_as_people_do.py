@@ -37,12 +37,16 @@ async def test_entities(home: RealHomeAssistant, entry: str, becomes: Becomes) -
     registry = (await home.say("config/entity_registry/list"))["result"]
     assert {each["entity_id"] for each in registry if each["platform"] == "ledfx"} == {
         "binary_sensor.ledfx_sound",
+        "button.ledfx_next_scene",
+        "button.ledfx_previous_scene",
         SHELF,
         "scene.ledfx_party",
+        "select.ledfx_playlist",
         "select.ledfx_sound_input",
         "select.shelf_preset",
         "sensor.ledfx_scene",
         "switch.ledfx_all_lights",
+        "switch.ledfx_pause_playlist",
         "switch.ledfx_send_to_the_lights",
     }
 

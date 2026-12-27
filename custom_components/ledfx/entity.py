@@ -39,6 +39,18 @@ class LedFxEntity(CoordinatorEntity[LedFxCoordinator]):
             )
 
 
+class LedFxPlayerEntity(LedFxEntity):
+    """Something that is only of use while a playlist plays."""
+
+    @property
+    @override
+    def available(self) -> bool:
+        return (
+            super().available
+            and self.coordinator.data.player["playlist_id"] is not None
+        )
+
+
 class LedFxLightEntity(LedFxEntity):
     """Something of one light of LedFx."""
 

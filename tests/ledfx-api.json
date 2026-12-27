@@ -245,6 +245,132 @@
     }
    }
   },
+  "/api/v2/playlists": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Playlist"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/playlists/{playlist_id}/start": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlaylistStart"
+       }
+      }
+     },
+     "required": false
+    }
+   }
+  },
+  "/api/v2/playlist-player": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlaylistPlayerUpdatePartial"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/playlist-player/next": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/playlist-player/previous": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/playlist-player/stop": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlaylistPlayer"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/effects/{effect_id}/presets": {
    "get": {
     "responses": {
@@ -2659,6 +2785,291 @@
      "type",
      "properties"
     ],
+    "type": "object"
+   },
+   "Playlist": {
+    "properties": {
+     "default_duration_ms": {
+      "type": "integer"
+     },
+     "every_scene": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "image": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlaylistItem"
+      },
+      "type": "array"
+     },
+     "missing_scene_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "mode": {
+      "enum": [
+       "sequence",
+       "shuffle"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "timing": {
+      "$ref": "#/components/schemas/PlaylistTiming"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "image",
+     "every_scene",
+     "items",
+     "missing_scene_ids",
+     "default_duration_ms",
+     "mode",
+     "timing"
+    ],
+    "type": "object"
+   },
+   "PlaylistItem": {
+    "properties": {
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scene_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "scene_id",
+     "duration_ms"
+    ],
+    "type": "object"
+   },
+   "PlaylistJitter": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "factor_max": {
+      "type": "number"
+     },
+     "factor_min": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "enabled",
+     "factor_min",
+     "factor_max"
+    ],
+    "type": "object"
+   },
+   "PlaylistJitterPut": {
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "factor_max": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     },
+     "factor_min": {
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "PlaylistPlayer": {
+    "properties": {
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "sequence",
+         "shuffle"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "paused": {
+      "type": "boolean"
+     },
+     "playlist_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "remaining_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scene_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scene_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "switched_off": {
+      "items": {
+       "$ref": "#/components/schemas/SwitchedOff"
+      },
+      "type": "array"
+     },
+     "timing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlaylistTiming"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "playlist_id",
+     "paused",
+     "mode",
+     "timing",
+     "scene_ids",
+     "position",
+     "scene_id",
+     "duration_ms",
+     "remaining_ms",
+     "switched_off"
+    ],
+    "type": "object"
+   },
+   "PlaylistPlayerUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "paused": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "PlaylistStart": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "sequence",
+         "shuffle"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "timing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlaylistTimingPut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "PlaylistTiming": {
+    "properties": {
+     "jitter": {
+      "$ref": "#/components/schemas/PlaylistJitter"
+     }
+    },
+    "required": [
+     "jitter"
+    ],
+    "type": "object"
+   },
+   "PlaylistTimingPut": {
+    "additionalProperties": false,
+    "properties": {
+     "jitter": {
+      "$ref": "#/components/schemas/PlaylistJitterPut"
+     }
+    },
     "type": "object"
    },
    "Preset": {

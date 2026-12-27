@@ -1,4 +1,4 @@
-"""The switches for all lights of LedFx at once."""
+"""The switches of LedFx: for all lights at once, and for its playlists."""
 
 from abc import abstractmethod
 from typing import Any, override
@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import LedFxConfigEntry
-from .entity import LedFxEntity
+from .entity import LedFxEntity, LedFxPlayerEntity
 from .helpers import errors_for_people
 
 PARALLEL_UPDATES = 0
@@ -24,12 +24,15 @@ async def async_setup_entry(
         [
             LedFxAllLights(entry.runtime_data, "all_lights"),
             LedFxSending(entry.runtime_data, "send_to_the_lights"),
+            LedFxPausePlaylist(entry.runtime_data, "pause_playlist"),
         ]
     )
 
 
 class LedFxSwitch(LedFxEntity, SwitchEntity):
     """A switch for LedFx itself."""
+
+    _resource = "system"  # what of LedFx says whether it is on
 
     @abstractmethod
     async def _set(self, on: bool) -> None:
@@ -38,7 +41,7 @@ class LedFxSwitch(LedFxEntity, SwitchEntity):
     async def _set_and_show(self, on: bool) -> None:
         async with errors_for_people():
             await self._set(on)
-        await self.coordinator.async_refresh_resource("system")
+        await self.coordinator.async_refresh_resource(self._resource)
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -79,3 +82,19 @@ class LedFxSending(LedFxSwitch):
     @override
     async def _set(self, on: bool) -> None:
         await self.coordinator.client.set_sending_paused(not on)
+
+
+class LedFxPausePlaylist(LedFxPlayerEntity, LedFxSwitch):
+    """On keeps the scene that a playlist is at."""
+
+    _attr_translation_key = "pause_playlist"
+    _resource = "playlist_player"
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        return self.coordinator.data.player["paused"]
+
+    @override
+    async def _set(self, on: bool) -> None:
+        await self.coordinator.client.pause_playlist(on)

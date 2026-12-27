@@ -5,6 +5,7 @@ A checkout only starts where the network has nothing but this computer itself, w
 scripts/try-ledfx sees to. It hears no microphone either.
 """
 
+from collections.abc import Sequence
 import contextlib
 import json
 import os
@@ -119,6 +120,19 @@ class RealLedFx:
         """Start an effect."""
         effect = {"type": effect_type, "config": config}
         await self.ask("PUT", f"virtuals/{light_id}/effect", effect)
+
+    async def add_playlist(
+        self, name: str, light_id: str, effects: Sequence[str], seconds: float
+    ) -> str:
+        """Add a playlist with a scene for each effect, and return its id."""
+        items = []
+        for effect in effects:
+            await self.run(light_id, effect)
+            scene = await self.ask("POST", "scenes", {"name": f"{name} {effect}"})
+            items.append({"scene_id": scene["id"], "duration_ms": int(seconds * 1000)})
+        new = {"name": name, "items": items}
+        playlist_id: str = (await self.ask("POST", "playlists", new))["id"]
+        return playlist_id
 
     async def make_empty(self) -> None:
         """Delete what an earlier test left."""

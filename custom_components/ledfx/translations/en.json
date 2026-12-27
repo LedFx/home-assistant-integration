@@ -103,7 +103,21 @@
     }
   },
   "entity": {
+    "button": {
+      "next_scene": {
+        "name": "Next scene"
+      },
+      "previous_scene": {
+        "name": "Previous scene"
+      }
+    },
     "select": {
+      "playlist": {
+        "name": "Playlist",
+        "state": {
+          "none": "No playlist"
+        }
+      },
       "preset": {
         "name": "Preset",
         "state": {
@@ -122,6 +136,9 @@
     "switch": {
       "all_lights": {
         "name": "All lights"
+      },
+      "pause_playlist": {
+        "name": "Pause playlist"
       },
       "send_to_the_lights": {
         "name": "Send to the lights"

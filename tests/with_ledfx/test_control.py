@@ -116,6 +116,40 @@ async def test_scene(
     await wait_for(lambda: shows("sensor.ledfx_scene").state == "Party")
 
 
+async def test_playlist(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    async def until_it_shows(effect: str) -> None:
+        await wait_for(lambda: shows(SHELF).attributes["effect"] == effect)
+
+    playlist, pause = "select.ledfx_playlist", "switch.ledfx_pause_playlist"
+    effects = ("energy", "rainbow", "fade")
+    evening = await ledfx.add_playlist("Evening", lights.shelf, effects, 600)
+    await wait_for(lambda: "Evening" in shows(playlist).attributes["options"])
+    await act(hass, "select.select_option", playlist, option="Evening")
+    player = await ledfx.ask("GET", "playlist-player")
+    assert (player["playlist_id"], shows(playlist).state) == (evening, "Evening")
+    await until_it_shows("Energy")
+    await act(hass, "button.press", "button.ledfx_next_scene")
+    await until_it_shows("Rainbow")
+    await act(hass, "button.press", "button.ledfx_previous_scene")
+    await until_it_shows("Energy")
+    # A light that is off doesn't stay so, as the README says.
+    await act(hass, "light.turn_off", SHELF)
+    await act(hass, "button.press", "button.ledfx_next_scene")
+    await until_it_shows("Rainbow")
+    assert shows(SHELF).state == STATE_ON
+    for action, paused, state in (("on", True, STATE_ON), ("off", False, STATE_OFF)):
+        await act(hass, f"switch.turn_{action}", pause)
+        assert (await ledfx.ask("GET", "playlist-player"))["paused"] is paused
+        assert shows(pause).state == state
+    await act(hass, "select.select_option", playlist, option="none")
+    assert (await ledfx.ask("GET", "playlist-player"))["playlist_id"] is None
+    assert shows(playlist).state == "none"
+    # The lights go on with what the last scene gave them.
+    assert shows(SHELF).attributes["effect"] == "Rainbow"
+
+
 async def test_all_lights(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
 ) -> None:
