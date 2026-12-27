@@ -13,6 +13,11 @@
         "default": "mdi:led-strip-variant"
       }
     },
+    "number": {
+      "brightness": {
+        "default": "mdi:brightness-6"
+      }
+    },
     "scene": {
       "scene": {
         "default": "mdi:palette"

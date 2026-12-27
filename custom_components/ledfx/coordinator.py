@@ -46,6 +46,7 @@ _RESOURCES: Final = frozenset(
     {
         "audio_device",
         "color",
+        "config",
         "device",
         "effect",
         "integration",
@@ -68,6 +69,7 @@ class LedFxData:
     """What LedFx said last."""
 
     system: System
+    brightness: float  # of all lights
     virtuals: dict[str, Virtual]  # without the helpers of a Blender
     mac_addresses: dict[str, str]  # of what a virtual is all of, by its id
     scenes: dict[str, Scene]
@@ -169,7 +171,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             self.client.audio(),
         )
         # Apart, as the types of gather end at six.
-        playlists, player, update, mqtt_ids, devices = await asyncio.gather(
+        brightness, playlists, player, update, mqtt_ids, devices = await asyncio.gather(
+            self.client.brightness(),
             self.client.playlists(),
             self.client.playlist_player(),
             self.client.update(),
@@ -179,6 +182,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         lights = _lights(virtuals)
         return LedFxData(
             system=system,
+            brightness=brightness,
             virtuals=lights,
             mac_addresses=_mac_addresses(devices),
             scenes={scene["id"]: scene for scene in scenes},
@@ -231,37 +235,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         changed: defaultdict[str, set[str | None]] = defaultdict(set)
         for notice in notices:
             changed[notice["resource"]].add(notice["id"])
-        data = self.data
-        if "system" in changed:
-            data = replace(data, system=await self._read_system())
-        if changed.keys() & {"effect", "schema"}:
-            types = await self.client.effect_types()
-            data = replace(data, effect_types={kind["type"]: kind for kind in types})
-        if "color" in changed:
-            colors = await self.client.colors()
-            data = replace(
-                data, colors={color["id"]: color["value"] for color in colors}
-            )
-        if "device" in changed:
-            data = replace(
-                data, mac_addresses=_mac_addresses(await self.client.devices())
-            )
-        if "audio_device" in changed:
-            data = replace(data, audio=await self.client.audio())
-        if "update" in changed:
-            data = replace(data, update=await self.client.update())
-        if "scene" in changed:
-            scenes = await self.client.scenes()
-            data = replace(data, scenes={scene["id"]: scene for scene in scenes})
-        if "playlist" in changed:
-            playlists = await self.client.playlists()
-            data = replace(
-                data, playlists={playlist["id"]: playlist for playlist in playlists}
-            )
-        if "playlist_player" in changed:
-            data = replace(data, player=await self.client.playlist_player())
-        if "integration" in changed:
-            data = replace(data, mqtt_ids=await self.client.mqtt_ids())
+        data = await self._read_ledfx_itself(self.data, changed.keys())
+        data = await self._read_lists(data, changed.keys())
         # A changed preset is named by its effect type, and has no notice for the
         # lights that show it.
         virtual_ids = changed["virtual"] | {
@@ -282,6 +257,48 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             }
             | await self._read_presets(to_read),
         )
+
+    async def _read_ledfx_itself(
+        self, data: LedFxData, changed: Collection[str]
+    ) -> LedFxData:
+        """Read again what LedFx has only one of."""
+        if "system" in changed:
+            data = replace(data, system=await self._read_system())
+        if "config" in changed:
+            data = replace(data, brightness=await self.client.brightness())
+        if "device" in changed:
+            data = replace(
+                data, mac_addresses=_mac_addresses(await self.client.devices())
+            )
+        if "audio_device" in changed:
+            data = replace(data, audio=await self.client.audio())
+        if "playlist_player" in changed:
+            data = replace(data, player=await self.client.playlist_player())
+        if "update" in changed:
+            data = replace(data, update=await self.client.update())
+        if "integration" in changed:
+            data = replace(data, mqtt_ids=await self.client.mqtt_ids())
+        return data
+
+    async def _read_lists(self, data: LedFxData, changed: Collection[str]) -> LedFxData:
+        """Read again what LedFx has several of, but for its lights and presets."""
+        if "effect" in changed or "schema" in changed:
+            types = await self.client.effect_types()
+            data = replace(data, effect_types={kind["type"]: kind for kind in types})
+        if "color" in changed:
+            colors = await self.client.colors()
+            data = replace(
+                data, colors={color["id"]: color["value"] for color in colors}
+            )
+        if "scene" in changed:
+            scenes = await self.client.scenes()
+            data = replace(data, scenes={scene["id"]: scene for scene in scenes})
+        if "playlist" in changed:
+            playlists = await self.client.playlists()
+            data = replace(
+                data, playlists={playlist["id"]: playlist for playlist in playlists}
+            )
+        return data
 
     async def async_refresh_virtual(self, virtual_id: str) -> None:
         """Show what a command did, without waiting for LedFx's notice."""

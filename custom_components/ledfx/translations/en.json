@@ -111,6 +111,11 @@
         "name": "Previous scene"
       }
     },
+    "number": {
+      "brightness": {
+        "name": "Brightness of all lights"
+      }
+    },
     "select": {
       "playlist": {
         "name": "Playlist",

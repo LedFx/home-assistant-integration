@@ -28,6 +28,7 @@ async def test_which_entities_there_are(
         "button.ledfx_previous_scene": f"{LEDFX_ID}_previous_scene",
         "light.matrix": f"{LEDFX_ID}_{MATRIX}",
         "light.shelf": f"{LEDFX_ID}_{SHELF}",
+        "number.ledfx_brightness_of_all_lights": f"{LEDFX_ID}_brightness",
         "scene.ledfx_party": f"{LEDFX_ID}_{PARTY}",
         "select.ledfx_playlist": f"{LEDFX_ID}_playlist",
         "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
@@ -167,6 +168,28 @@ async def test_switches(
         )
         assert ledfx.changes() == [("PATCH", "system", {field: is_off})]
         assert value(hass, entity_id) == shown
+
+
+async def test_brightness_of_all_lights(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    assert value(hass, "number.ledfx_brightness_of_all_lights") == "100"
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.ledfx_brightness_of_all_lights", "value": 30},
+        blocking=True,
+    )
+    assert ledfx.changes() == [("PATCH", "config", {"global_brightness": 0.3})]
+    assert value(hass, "number.ledfx_brightness_of_all_lights") == "30"
+    # Each light has its own besides, and none goes on by it.
+    shelf = hass.states.get("light.shelf")
+    assert shelf
+    assert shelf.attributes["brightness"] == 255
+    assert value(hass, "light.matrix") == STATE_OFF
+    ledfx.config["global_brightness"] = 0.555
+    await ledfx.tell("config")
+    await wait_for(lambda: value(hass, "number.ledfx_brightness_of_all_lights") == "56")
 
 
 async def test_a_light_can_start_while_nothing_is_sent(
