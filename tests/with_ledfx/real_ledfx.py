@@ -28,8 +28,11 @@ class RealLedFxError(Exception):
     """LedFx can't be started, or refused what a test needs."""
 
 
-def _run(*command: str) -> str:
-    done = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
+def run(*command: str, given: str | None = None) -> str:
+    """Run a program, and return what it says."""
+    done = subprocess.run(  # noqa: S603
+        command, input=given, capture_output=True, text=True, check=False
+    )
     if done.returncode:
         raise RealLedFxError(f"{' '.join(command[:3])}: {done.stderr or done.stdout}")
     return done.stdout.strip()
@@ -75,6 +78,13 @@ class RealLedFx:
     def log(self) -> str:
         """Return what it said since its last start."""
         raise NotImplementedError
+
+    def exchange_settings(self, new: str) -> str:
+        """Write its config.json while it is stopped, and return the one before."""
+        config = self.config / "config.json"
+        old = config.read_text()
+        config.write_text(new)
+        return old
 
     def remove(self) -> None:
         """Take away all that the tests made."""
@@ -198,39 +208,54 @@ class LedFxOfAnImage(RealLedFx):
     def __init__(self, folder: Path, image: str) -> None:
         """Make its container."""
         super().__init__(folder)
-        self._name = f"ledfx-for-tests-{uuid4().hex[:8]}"
+        self.name = f"ledfx-for-tests-{uuid4().hex[:8]}"  # its network's too
         # It has a user of its own, who writes there.
         folder.chmod(0o777)
         self._volume = f"{folder}:/home/ledfx/ledfx-config"
         self._image = image
-        _run("docker", "network", "create", "--internal", self._name)
+        run("docker", "network", "create", "--internal", self.name)
         try:
-            _run(
-                *("docker", "create", "--name", self._name, "--network", self._name),
+            run(
+                *("docker", "create", "--name", self.name, "--network", self.name),
                 *("--volume", self._volume, image, "--offline", "-v"),
             )
         except RealLedFxError:
-            _run("docker", "network", "rm", self._name)
+            run("docker", "network", "rm", self.name)
             raise
 
+    def _in_its_folder(self, script: str, given: str | None = None) -> str:
+        """Run a script as its user, who alone may read its files."""
+        return run(
+            *("docker", "run", "--rm", "--interactive", "--network", "none"),
+            *("--volume", self._volume, "--workdir", "/home/ledfx/ledfx-config"),
+            *("--entrypoint", "sh", self._image, "-c", script),
+            given=given,
+        )
+
+    def exchange_settings(self, new: str) -> str:
+        """Write its config.json while it is stopped, and return the one before."""
+        old = self._in_its_folder("cat config.json")
+        self._in_its_folder("cat > config.json", new)
+        return old
+
     def _start(self) -> None:
-        _run("docker", "start", self._name)
+        run("docker", "start", self.name)
         address = "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
-        self.host = _run("docker", "inspect", "--format", address, self._name)
+        self.host = run("docker", "inspect", "--format", address, self.name)
 
     def stop(self) -> None:
         """Stop it, as somebody would."""
-        _run("docker", "stop", "--time", str(_STOP_SECONDS), self._name)
+        run("docker", "stop", "--time", str(_STOP_SECONDS), self.name)
 
     def is_running(self) -> bool:
         """Return whether its process is there."""
         state = "{{.State.Running}}"
-        return _run("docker", "inspect", "--format", state, self._name) == "true"
+        return run("docker", "inspect", "--format", state, self.name) == "true"
 
     def log(self) -> str:
         """Return what it said, also before its last start."""
         both = subprocess.run(  # noqa: S603
-            ["docker", "logs", self._name],  # noqa: S607
+            ["docker", "logs", self.name],  # noqa: S607
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -240,12 +265,9 @@ class LedFxOfAnImage(RealLedFx):
 
     def remove(self) -> None:
         """Take away all that the tests made."""
-        _run("docker", "rm", "--force", "--volumes", self._name)
-        _run("docker", "network", "rm", self._name)
-        # Its files belong to its user, not to ours.
-        inside = ("--network", "none", "--entrypoint", "sh", self._image)
-        empty = "find /home/ledfx/ledfx-config -mindepth 1 -delete"
-        _run("docker", "run", "--rm", "--volume", self._volume, *inside, "-c", empty)
+        run("docker", "rm", "--force", "--volumes", self.name)
+        run("docker", "network", "rm", self.name)
+        self._in_its_folder("find . -mindepth 1 -delete")
         shutil.rmtree(self.config, ignore_errors=True)
 
 

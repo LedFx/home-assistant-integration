@@ -46,9 +46,7 @@ async def test_safe_mode_deletes_nothing(
     wait_for: Wait,
 ) -> None:
     await hass.async_add_executor_job(ledfx.stop)
-    config = ledfx.config / "config.json"
-    good = config.read_text()
-    config.write_text("{ this is broken")
+    good = ledfx.exchange_settings("{ this is broken")
     try:
         await hass.async_add_executor_job(ledfx.start)
         assert (await ledfx.ask("GET", "system"))["id"] is None
@@ -57,7 +55,7 @@ async def test_safe_mode_deletes_nothing(
         assert er.async_get(hass).async_get(SHELF)
         await hass.async_add_executor_job(ledfx.stop)
     finally:
-        config.write_text(good)
+        ledfx.exchange_settings(good)
     await hass.async_add_executor_job(ledfx.start)
     await wait_for(lambda: shows(SHELF).state == STATE_ON)
 
