@@ -1,0 +1,4321 @@
+{
+ "paths": {
+  "/api/v2/system": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemInfo"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SystemInfo"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SystemUpdatePartial"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/config": {
+   "patch": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConfigUpdated"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfigUpdatePartial"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/virtuals": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Virtual"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/virtuals/{virtual_id}": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Virtual"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VirtualUpdated"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VirtualUpdatePartial"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/virtuals/{virtual_id}/effect": {
+   "put": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EffectStarted"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EffectPut"
+       }
+      }
+     },
+     "required": true
+    }
+   },
+   "patch": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "oneOf": [
+            {
+             "$ref": "#/components/schemas/EffectState_plasma2d"
+            },
+            {
+             "$ref": "#/components/schemas/EffectState_rainbow"
+            },
+            {
+             "$ref": "#/components/schemas/EffectState_single_color"
+            }
+           ]
+          },
+          {
+           "$ref": "#/components/schemas/SavedEffectState"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownPlugin"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EffectPatch"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/virtuals/{virtual_id}/apply-preset": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EffectStarted"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PresetRef"
+       }
+      }
+     },
+     "required": true
+    }
+   }
+  },
+  "/api/v2/scenes": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Scene"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/scenes/{scene_id}/activate": {
+   "post": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SceneActivation"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/effects/{effect_id}/presets": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Preset"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/schemas/{kind}": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "oneOf": [
+           {
+            "$ref": "#/components/schemas/EffectSchema"
+           }
+          ]
+         },
+         "type": "array"
+        }
+       }
+      },
+      "headers": {
+       "Content-Language": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/colors": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Color"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/audio/devices": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AudioDevices"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/integrations": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "anyOf": [
+           {
+            "oneOf": [
+             {
+              "$ref": "#/components/schemas/Integration_dmx_input"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_mqtt"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_mqtt_hass"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_music_assistant"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_qlc"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_spotify"
+             },
+             {
+              "$ref": "#/components/schemas/Integration_wled_audio_sync"
+             }
+            ]
+           },
+           {
+            "$ref": "#/components/schemas/IntegrationNotLoaded"
+           }
+          ]
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/integrations/{integration_id}": {
+   "delete": {
+    "responses": {
+     "204": {}
+    }
+   }
+  },
+  "/api/v2/clients": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ConnectedClient"
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActivateScene": {
+    "properties": {
+     "scene_id": {
+      "type": "string"
+     },
+     "type": {
+      "const": "scene",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "scene_id"
+    ],
+    "type": "object"
+   },
+   "ActivateSceneBody": {
+    "additionalProperties": false,
+    "properties": {
+     "scene_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": {
+      "const": "scene",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "scene_id"
+    ],
+    "type": "object"
+   },
+   "AudioDevice": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "host_api": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "system",
+       "web",
+       "sendspin",
+       "snapcast"
+      ],
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "host_api",
+     "available"
+    ],
+    "type": "object"
+   },
+   "AudioDevices": {
+    "properties": {
+     "active_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "chosen_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AudioDevice"
+      },
+      "type": "array"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "running",
+       "silent",
+       "failed",
+       "idle"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "items",
+     "chosen_id",
+     "active_id",
+     "state",
+     "reason",
+     "message"
+    ],
+    "type": "object"
+   },
+   "AudioSettings": {
+    "properties": {
+     "audio_device_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "audio_device_name": {
+      "default": "",
+      "readOnly": true,
+      "type": "string"
+     },
+     "beat_advance_ms": {
+      "default": 0,
+      "maximum": 200,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "beat_oscillator_source": {
+      "default": "beats",
+      "enum": [
+       "beats",
+       "phase"
+      ],
+      "type": "string"
+     },
+     "delay_ms": {
+      "default": 0,
+      "maximum": 5000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "fft_size": {
+      "default": 4096,
+      "readOnly": true,
+      "type": "integer"
+     },
+     "mic_rate": {
+      "default": 44100,
+      "readOnly": true,
+      "type": "integer"
+     },
+     "min_volume": {
+      "default": 0.2,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "onset_low_latency": {
+      "default": "auto",
+      "enum": [
+       "auto",
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "onset_method": {
+      "default": "hfc",
+      "enum": [
+       "energy",
+       "hfc",
+       "complex",
+       "phase",
+       "wphase",
+       "specdiff",
+       "kl",
+       "mkl",
+       "specflux",
+       "superflux"
+      ],
+      "type": "string"
+     },
+     "pitch_method": {
+      "default": "pyinfft",
+      "enum": [
+       "yinfft",
+       "yin",
+       "yinfast",
+       "pyinfft"
+      ],
+      "type": "string"
+     },
+     "pitch_tolerance": {
+      "default": 0.8,
+      "maximum": 2,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "sample_rate": {
+      "default": 60,
+      "readOnly": true,
+      "type": "integer"
+     },
+     "tempo_bpm": {
+      "default": 120,
+      "maximum": 220,
+      "minimum": 50,
+      "type": "integer"
+     },
+     "tempo_method": {
+      "default": "default",
+      "type": "string"
+     },
+     "tempo_range": {
+      "default": "auto",
+      "enum": [
+       "auto",
+       "slow",
+       "house",
+       "fast",
+       "custom"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "AudioSettingsUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "audio_device_id": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "beat_advance_ms": {
+      "maximum": 200,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "beat_oscillator_source": {
+      "enum": [
+       "beats",
+       "phase"
+      ],
+      "type": "string"
+     },
+     "delay_ms": {
+      "maximum": 5000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "min_volume": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "onset_low_latency": {
+      "enum": [
+       "auto",
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "onset_method": {
+      "enum": [
+       "energy",
+       "hfc",
+       "complex",
+       "phase",
+       "wphase",
+       "specdiff",
+       "kl",
+       "mkl",
+       "specflux",
+       "superflux"
+      ],
+      "type": "string"
+     },
+     "pitch_method": {
+      "enum": [
+       "yinfft",
+       "yin",
+       "yinfast",
+       "pyinfft"
+      ],
+      "type": "string"
+     },
+     "pitch_tolerance": {
+      "maximum": 2,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "tempo_bpm": {
+      "maximum": 220,
+      "minimum": 50,
+      "type": "integer"
+     },
+     "tempo_method": {
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+     },
+     "tempo_range": {
+      "enum": [
+       "auto",
+       "slow",
+       "house",
+       "fast",
+       "custom"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ChosenWled": {
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/SettingChange"
+      },
+      "type": "array"
+     },
+     "device_id": {
+      "type": "string"
+     },
+     "lit_by_ledfx": {
+      "type": "boolean"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "set_up_job_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "ready",
+       "lit_by_ledfx",
+       "off",
+       "not_receiving",
+       "other_port",
+       "not_hearing",
+       "no_sound_effects",
+       "unknown_settings",
+       "cannot_set_up",
+       "locked",
+       "no_answer",
+       "restarting",
+       "not_checked"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "device_id",
+     "state",
+     "reason",
+     "message",
+     "lit_by_ledfx",
+     "changes",
+     "set_up_job_id"
+    ],
+    "type": "object"
+   },
+   "Color": {
+    "properties": {
+     "builtin": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "value",
+     "builtin"
+    ],
+    "type": "object"
+   },
+   "Config": {
+    "properties": {
+     "allow_null_origin": {
+      "type": "boolean"
+     },
+     "allowed_hosts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "allowed_origins": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "audio": {
+      "$ref": "#/components/schemas/AudioSettings"
+     },
+     "check_for_updates": {
+      "type": "boolean"
+     },
+     "crash_reports": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "create_segments": {
+      "type": "boolean"
+     },
+     "dev_mode": {
+      "type": "boolean"
+     },
+     "find_devices": {
+      "type": "boolean"
+     },
+     "flush_on_deactivate": {
+      "type": "boolean"
+     },
+     "global_brightness": {
+      "maximum": 1.0,
+      "minimum": 0,
+      "type": "number"
+     },
+     "global_transitions": {
+      "type": "boolean"
+     },
+     "host": {
+      "type": "string"
+     },
+     "lifx_broadcast_address": {
+      "format": "ipv4",
+      "type": "string"
+     },
+     "melbank_collection": {
+      "items": {
+       "$ref": "#/components/schemas/MelbankEntry"
+      },
+      "type": "array"
+     },
+     "melbanks": {
+      "$ref": "#/components/schemas/MelbanksSettings"
+     },
+     "openrgb_create_segments": {
+      "type": "boolean"
+     },
+     "port": {
+      "type": "integer"
+     },
+     "port_s": {
+      "type": "integer"
+     },
+     "preview_max_fps": {
+      "maximum": 120,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "scan_on_startup": {
+      "type": "boolean"
+     },
+     "sendspin_always_on": {
+      "type": "boolean"
+     },
+     "silence_scene": {
+      "$ref": "#/components/schemas/SilenceSceneSettings"
+     },
+     "snapcast_always_on": {
+      "type": "boolean"
+     },
+     "startup_playlist_id": {
+      "type": "string"
+     },
+     "startup_scene_id": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConfigUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "allow_null_origin": {
+      "type": "boolean"
+     },
+     "allowed_hosts": {
+      "items": {
+       "maxLength": 255,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "allowed_origins": {
+      "items": {
+       "maxLength": 2048,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "audio": {
+      "$ref": "#/components/schemas/AudioSettingsUpdatePartial"
+     },
+     "check_for_updates": {
+      "type": "boolean"
+     },
+     "crash_reports": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "create_segments": {
+      "type": "boolean"
+     },
+     "dev_mode": {
+      "type": "boolean"
+     },
+     "find_devices": {
+      "type": "boolean"
+     },
+     "flush_on_deactivate": {
+      "type": "boolean"
+     },
+     "global_brightness": {
+      "maximum": 1.0,
+      "minimum": 0,
+      "type": "number"
+     },
+     "global_transitions": {
+      "type": "boolean"
+     },
+     "host": {
+      "maxLength": 255,
+      "minLength": 1,
+      "type": "string"
+     },
+     "lifx_broadcast_address": {
+      "format": "ipv4",
+      "type": "string"
+     },
+     "melbank_collection": {
+      "items": {
+       "$ref": "#/components/schemas/MelbankEntryUpdate"
+      },
+      "maxItems": 32,
+      "type": "array"
+     },
+     "melbanks": {
+      "$ref": "#/components/schemas/MelbanksSettingsUpdatePartial"
+     },
+     "openrgb_create_segments": {
+      "type": "boolean"
+     },
+     "port": {
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "port_s": {
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "preview_max_fps": {
+      "maximum": 120,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "scan_on_startup": {
+      "type": "boolean"
+     },
+     "sendspin_always_on": {
+      "type": "boolean"
+     },
+     "silence_scene": {
+      "$ref": "#/components/schemas/SilenceSceneSettingsUpdatePartial"
+     },
+     "snapcast_always_on": {
+      "type": "boolean"
+     },
+     "startup_playlist_id": {
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "startup_scene_id": {
+      "maxLength": 8192,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "ConfigUpdated": {
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/Config"
+     },
+     "restart_required": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "config",
+     "restart_required"
+    ],
+    "type": "object"
+   },
+   "ConnectedClient": {
+    "properties": {
+     "client_type": {
+      "enum": [
+       "controller",
+       "visualiser",
+       "mobile",
+       "display",
+       "api",
+       "not-set",
+       "unknown"
+      ],
+      "type": "string"
+     },
+     "connected_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "ip": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "client_type",
+     "ip",
+     "connected_at"
+    ],
+    "type": "object"
+   },
+   "DevicePart": {
+    "properties": {
+     "device_id": {
+      "type": "string"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "device_id",
+     "part"
+    ],
+    "type": "object"
+   },
+   "Discriminator": {
+    "properties": {
+     "mapping": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "propertyName": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "propertyName",
+     "mapping"
+    ],
+    "type": "object"
+   },
+   "DraftOnLight": {
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "type": "object"
+   },
+   "EffectConfig_plasma2d": {
+    "properties": {
+     "advanced": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "background_brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "background_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "background_mode": {
+      "enum": [
+       "additive",
+       "overwrite"
+      ],
+      "type": "string"
+     },
+     "blur": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "density": {
+      "maximum": 2.0,
+      "minimum": 0.001,
+      "type": "number"
+     },
+     "density_vertical": {
+      "maximum": 0.3,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "diag": {
+      "type": "boolean"
+     },
+     "dump": {
+      "type": "boolean"
+     },
+     "flip": {
+      "type": "boolean"
+     },
+     "flip_horizontal": {
+      "type": "boolean"
+     },
+     "flip_vertical": {
+      "type": "boolean"
+     },
+     "frequency_range": {
+      "enum": [
+       "Beat",
+       "Bass",
+       "Lows (beat+bass)",
+       "Mids",
+       "High"
+      ],
+      "type": "string"
+     },
+     "gradient": {
+      "format": "gradient",
+      "type": "string"
+     },
+     "gradient_roll": {
+      "maximum": 10,
+      "minimum": 0,
+      "type": "number"
+     },
+     "gradient_roll_bass": {
+      "maximum": 10,
+      "minimum": 0,
+      "type": "number"
+     },
+     "gradient_source": {
+      "enum": [
+       "auto",
+       "manual",
+       "album"
+      ],
+      "type": "string"
+     },
+     "lower": {
+      "maximum": 1.0,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "mirror": {
+      "type": "boolean"
+     },
+     "radius": {
+      "maximum": 1.0,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "rotate": {
+      "maximum": 3,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "test": {
+      "type": "boolean"
+     },
+     "twist": {
+      "maximum": 0.3,
+      "minimum": 0.01,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "EffectConfig_rainbow": {
+    "properties": {
+     "advanced": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "background_brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "background_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "blur": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "diag": {
+      "type": "boolean"
+     },
+     "flip": {
+      "type": "boolean"
+     },
+     "frequency": {
+      "maximum": 64,
+      "minimum": 0.1,
+      "type": "number"
+     },
+     "mirror": {
+      "type": "boolean"
+     },
+     "speed": {
+      "maximum": 20,
+      "minimum": 0.1,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "EffectConfig_single_color": {
+    "properties": {
+     "advanced": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "background_brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "background_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "blur": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "color": {
+      "format": "color",
+      "type": "string"
+     },
+     "diag": {
+      "type": "boolean"
+     },
+     "flip": {
+      "type": "boolean"
+     },
+     "mirror": {
+      "type": "boolean"
+     },
+     "modulate": {
+      "type": "boolean"
+     },
+     "modulation_effect": {
+      "enum": [
+       "sine",
+       "breath"
+      ],
+      "type": "string"
+     },
+     "modulation_speed": {
+      "maximum": 1,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "speed": {
+      "maximum": 10,
+      "minimum": 0.1,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "EffectPatch": {
+    "additionalProperties": false,
+    "properties": {
+     "config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_plasma2d",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_rainbow",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_single_color",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectSettings"
+       }
+      ]
+     },
+     "type": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "config"
+    ],
+    "type": "object"
+   },
+   "EffectPut": {
+    "additionalProperties": false,
+    "properties": {
+     "config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_plasma2d",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_rainbow",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_single_color",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "restore_after_s": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0,
+        "maximum": 86400,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "EffectSchema": {
+    "properties": {
+     "advanced": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "category": {
+      "type": "string"
+     },
+     "category_name": {
+      "type": "string"
+     },
+     "hidden": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "kind": {
+      "const": "effect",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "schema": {
+      "$ref": "#/components/schemas/ObjectSchema"
+     },
+     "search_words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "type": "string"
+     },
+     "uses_melbank_range": {
+      "type": "boolean"
+     },
+     "uses_rows": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "schema",
+     "kind",
+     "type",
+     "name",
+     "summary",
+     "search_words",
+     "category",
+     "category_name",
+     "uses_melbank_range",
+     "uses_rows",
+     "advanced",
+     "hidden"
+    ],
+    "type": "object"
+   },
+   "EffectStarted": {
+    "properties": {
+     "effect": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_plasma2d"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_rainbow"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_single_color"
+         }
+        ]
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectState"
+       },
+       {
+        "$ref": "#/components/schemas/UnknownPlugin"
+       }
+      ]
+     },
+     "switched_off": {
+      "items": {
+       "$ref": "#/components/schemas/SwitchedOff"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "effect",
+     "switched_off"
+    ],
+    "type": "object"
+   },
+   "EffectState_plasma2d": {
+    "properties": {
+     "config": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_plasma2d"
+       }
+      ],
+      "required": [
+       "blur",
+       "flip",
+       "mirror",
+       "brightness",
+       "background_color",
+       "background_brightness",
+       "diag",
+       "gradient_source",
+       "gradient",
+       "gradient_roll",
+       "gradient_roll_bass",
+       "flip_horizontal",
+       "flip_vertical",
+       "rotate",
+       "test",
+       "dump",
+       "background_mode",
+       "frequency_range",
+       "density_vertical",
+       "twist",
+       "radius",
+       "density",
+       "lower"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "plasma2d",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "EffectState_rainbow": {
+    "properties": {
+     "config": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_rainbow"
+       }
+      ],
+      "required": [
+       "blur",
+       "flip",
+       "mirror",
+       "brightness",
+       "background_color",
+       "background_brightness",
+       "diag",
+       "speed",
+       "frequency"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "rainbow",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "EffectState_single_color": {
+    "properties": {
+     "config": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_single_color"
+       }
+      ],
+      "required": [
+       "blur",
+       "flip",
+       "mirror",
+       "brightness",
+       "background_color",
+       "background_brightness",
+       "diag",
+       "modulate",
+       "modulation_effect",
+       "modulation_speed",
+       "speed",
+       "color"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "single_color",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "EntryPreset": {
+    "properties": {
+     "preset_id": {
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "type": {
+      "maxLength": 8192,
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "preset_id"
+    ],
+    "type": "object"
+   },
+   "Features": {
+    "properties": {
+     "local_players": {
+      "type": "boolean"
+     },
+     "sendspin": {
+      "type": "boolean"
+     },
+     "snapcast_flac": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sendspin",
+     "snapcast_flac",
+     "local_players"
+    ],
+    "type": "object"
+   },
+   "GoDark": {
+    "properties": {
+     "type": {
+      "const": "dark",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "IntegrationBase": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "available": {
+      "const": true,
+      "type": "boolean"
+     },
+     "devices": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ChosenWled"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dmx_paused": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "secrets_set": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "off",
+       "connecting",
+       "connected",
+       "failed"
+      ],
+      "type": "string"
+     },
+     "trouble": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Trouble"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "available",
+     "active",
+     "status",
+     "trouble",
+     "secrets_set",
+     "dmx_paused",
+     "devices"
+    ],
+    "type": "object"
+   },
+   "IntegrationConfigView_dmx_input": {
+    "properties": {
+     "bind_address": {
+      "default": "0.0.0.0",
+      "type": "string"
+     },
+     "description": {
+      "default": "Art-Net DMX input bridge",
+      "type": "string"
+     },
+     "hold_last_look": {
+      "default": false,
+      "type": "boolean"
+     },
+     "name": {
+      "default": "DMX Input",
+      "type": "string"
+     },
+     "port": {
+      "default": 6454,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "stale_timeout": {
+      "default": 5.0,
+      "maximum": 60.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "update_fps": {
+      "default": 60,
+      "maximum": 120,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_mqtt": {
+    "properties": {
+     "ca_certificate": {
+      "default": "",
+      "type": "string"
+     },
+     "ip_address": {
+      "default": "127.0.0.1",
+      "type": "string"
+     },
+     "name": {
+      "default": "MQTT",
+      "type": "string"
+     },
+     "port": {
+      "default": 1883,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "tls": {
+      "default": false,
+      "type": "boolean"
+     },
+     "topic": {
+      "default": "",
+      "type": "string"
+     },
+     "username": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_mqtt_hass": {
+    "properties": {
+     "ca_certificate": {
+      "default": "",
+      "type": "string"
+     },
+     "description": {
+      "default": "MQTT Integration with auto-discovery",
+      "type": "string"
+     },
+     "ip_address": {
+      "default": "127.0.0.1",
+      "type": "string"
+     },
+     "name": {
+      "default": "Home Assistant",
+      "type": "string"
+     },
+     "port": {
+      "default": 1883,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "tls": {
+      "default": false,
+      "type": "boolean"
+     },
+     "topic": {
+      "default": "homeassistant",
+      "type": "string"
+     },
+     "username": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_music_assistant": {
+    "properties": {
+     "description": {
+      "default": "Know what plays on the speakers of Music Assistant",
+      "type": "string"
+     },
+     "ip_address": {
+      "default": "127.0.0.1",
+      "minLength": 1,
+      "type": "string"
+     },
+     "name": {
+      "default": "Music Assistant",
+      "type": "string"
+     },
+     "port": {
+      "default": 8095,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "speaker": {
+      "default": "",
+      "type": "string"
+     },
+     "tls": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_qlc": {
+    "properties": {
+     "description": {
+      "default": "Web Api Integration for Q Light Controller Plus",
+      "type": "string"
+     },
+     "ip_address": {
+      "default": "127.0.0.1",
+      "type": "string"
+     },
+     "name": {
+      "default": "QLC+",
+      "type": "string"
+     },
+     "port": {
+      "default": 9999,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_spotify": {
+    "properties": {
+     "description": {
+      "default": "Activate scenes with Spotify",
+      "type": "string"
+     },
+     "name": {
+      "default": "Spotify",
+      "type": "string"
+     },
+     "port": {
+      "default": 9090,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationConfigView_wled_audio_sync": {
+    "properties": {
+     "description": {
+      "default": "Sends what LedFx hears to WLED's sound effects",
+      "type": "string"
+     },
+     "device_ids": {
+      "default": [],
+      "items": {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
+     "name": {
+      "default": "Sound for WLED",
+      "type": "string"
+     },
+     "port": {
+      "default": 11988,
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "send_to": {
+      "default": "all",
+      "enum": [
+       "all",
+       "chosen"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "IntegrationNotLoaded": {
+    "properties": {
+     "available": {
+      "const": false,
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "type",
+     "available"
+    ],
+    "type": "object"
+   },
+   "Integration_dmx_input": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_dmx_input"
+     },
+     "type": {
+      "const": "dmx_input",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_mqtt": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_mqtt"
+     },
+     "type": {
+      "const": "mqtt",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_mqtt_hass": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_mqtt_hass"
+     },
+     "type": {
+      "const": "mqtt_hass",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_music_assistant": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_music_assistant"
+     },
+     "type": {
+      "const": "music_assistant",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_qlc": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_qlc"
+     },
+     "type": {
+      "const": "qlc",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_spotify": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_spotify"
+     },
+     "type": {
+      "const": "spotify",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Integration_wled_audio_sync": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/IntegrationBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/IntegrationConfigView_wled_audio_sync"
+     },
+     "type": {
+      "const": "wled_audio_sync",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Json": {
+    "anyOf": [
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "integer"
+     },
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Json"
+      },
+      "type": "object"
+     },
+     {
+      "items": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "additionalProperties": {
+          "$ref": "#/components/schemas/Json"
+         },
+         "type": "object"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "LetGo": {
+    "properties": {
+     "type": {
+      "const": "let_go",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "MelbankEntry": {
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/MelbankSettings"
+     },
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "config"
+    ],
+    "type": "object"
+   },
+   "MelbankEntryUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/MelbankSettingsUpdate"
+     },
+     "id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "config"
+    ],
+    "type": "object"
+   },
+   "MelbankSettings": {
+    "properties": {
+     "max_frequency": {
+      "default": 15000,
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "min_frequency": {
+      "default": 20,
+      "maximum": 14999,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "MelbankSettingsUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "max_frequency": {
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "min_frequency": {
+      "maximum": 14999,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 8192,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "MelbanksSettings": {
+    "properties": {
+     "coeffs_type": {
+      "default": "matt_mel",
+      "enum": [
+       "matt_mel",
+       "triangle",
+       "bark",
+       "mel",
+       "htk",
+       "scott",
+       "scott_mel"
+      ],
+      "type": "string"
+     },
+     "max_frequencies": {
+      "default": [
+       350,
+       2000,
+       15000
+      ],
+      "items": {
+       "maximum": 15000,
+       "minimum": 21,
+       "type": "integer"
+      },
+      "minItems": 3,
+      "type": "array"
+     },
+     "min_frequency": {
+      "default": 20,
+      "maximum": 15000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "normalization": {
+      "default": "gain",
+      "enum": [
+       "gain",
+       "pcen"
+      ],
+      "type": "string"
+     },
+     "pcen_time_constant": {
+      "default": 0.4,
+      "maximum": 10.0,
+      "minimum": 0.05,
+      "type": "number"
+     },
+     "peak_isolation": {
+      "default": 0.4,
+      "maximum": 0.99,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "samples": {
+      "default": 24,
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "MelbanksSettingsUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "coeffs_type": {
+      "enum": [
+       "matt_mel",
+       "triangle",
+       "bark",
+       "mel",
+       "htk",
+       "scott",
+       "scott_mel"
+      ],
+      "type": "string"
+     },
+     "max_frequencies": {
+      "items": {
+       "maximum": 15000,
+       "minimum": 21,
+       "type": "integer"
+      },
+      "maxItems": 32,
+      "minItems": 3,
+      "type": "array"
+     },
+     "min_frequency": {
+      "maximum": 15000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "normalization": {
+      "enum": [
+       "gain",
+       "pcen"
+      ],
+      "type": "string"
+     },
+     "pcen_time_constant": {
+      "maximum": 10.0,
+      "minimum": 0.05,
+      "type": "number"
+     },
+     "peak_isolation": {
+      "maximum": 0.99,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "samples": {
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "MessageKey": {
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "params": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        }
+       ]
+      },
+      "type": "object"
+     }
+    },
+    "required": [
+     "key",
+     "params"
+    ],
+    "type": "object"
+   },
+   "ObjectSchema": {
+    "properties": {
+     "$defs": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "object"
+     },
+     "$schema": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "boolean"
+     },
+     "allOf": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "array"
+     },
+     "description": {
+      "type": "string"
+     },
+     "if": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "properties": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "object"
+     },
+     "required": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "then": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "title": {
+      "type": "string"
+     },
+     "type": {
+      "const": "object",
+      "type": "string"
+     }
+    },
+    "required": [
+     "$schema",
+     "title",
+     "type",
+     "properties"
+    ],
+    "type": "object"
+   },
+   "Preset": {
+    "properties": {
+     "builtin": {
+      "type": "boolean"
+     },
+     "effect": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_plasma2d"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_rainbow"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_single_color"
+         }
+        ]
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectState"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "builtin",
+     "effect"
+    ],
+    "type": "object"
+   },
+   "PresetRef": {
+    "additionalProperties": false,
+    "properties": {
+     "preset_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "type": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "preset_id"
+    ],
+    "type": "object"
+   },
+   "SavedEffectSettings": {
+    "additionalProperties": true,
+    "properties": {},
+    "type": "object"
+   },
+   "SavedEffectState": {
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/SavedEffectSettings"
+     },
+     "type": {
+      "pattern": "^eff_[0123456789abcdefghjkmnpqrstvwxyz]{10}$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Scene": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "image": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "virtuals": {
+      "items": {
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/SceneEffect"
+        },
+        {
+         "$ref": "#/components/schemas/SceneSwitch"
+        }
+       ]
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "image",
+     "tags",
+     "active",
+     "virtuals"
+    ],
+    "type": "object"
+   },
+   "SceneActivation": {
+    "properties": {
+     "not_set": {
+      "items": {
+       "$ref": "#/components/schemas/VirtualNotSet"
+      },
+      "type": "array"
+     },
+     "switched_off": {
+      "items": {
+       "$ref": "#/components/schemas/SwitchedOff"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "not_set",
+     "switched_off"
+    ],
+    "type": "object"
+   },
+   "SceneEffect": {
+    "properties": {
+     "action": {
+      "const": "activate",
+      "type": "string"
+     },
+     "effect": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_plasma2d"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_rainbow"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_single_color"
+         }
+        ]
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectState"
+       },
+       {
+        "$ref": "#/components/schemas/UnknownPlugin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "matching_preset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntryPreset"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "virtual_id": {
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "virtual_id",
+     "action",
+     "effect",
+     "preset",
+     "matching_preset_id"
+    ],
+    "type": "object"
+   },
+   "SceneSwitch": {
+    "properties": {
+     "action": {
+      "enum": [
+       "stop",
+       "forceblack",
+       "ignore"
+      ],
+      "type": "string"
+     },
+     "virtual_id": {
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "virtual_id",
+     "action"
+    ],
+    "type": "object"
+   },
+   "SchemaNode": {
+    "properties": {
+     "$ref": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "$ref": "#/components/schemas/SchemaNode"
+       }
+      ]
+     },
+     "allOf": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "array"
+     },
+     "anyOf": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "array"
+     },
+     "const": {
+      "$ref": "#/components/schemas/Json"
+     },
+     "default": {
+      "$ref": "#/components/schemas/Json"
+     },
+     "description": {
+      "type": "string"
+     },
+     "discriminator": {
+      "$ref": "#/components/schemas/Discriminator"
+     },
+     "enum": {
+      "items": {
+       "$ref": "#/components/schemas/Json"
+      },
+      "type": "array"
+     },
+     "examples": {
+      "items": {
+       "$ref": "#/components/schemas/Json"
+      },
+      "type": "array"
+     },
+     "format": {
+      "type": "string"
+     },
+     "if": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "items": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "maxItems": {
+      "type": "integer"
+     },
+     "maxLength": {
+      "type": "integer"
+     },
+     "maximum": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     },
+     "minItems": {
+      "type": "integer"
+     },
+     "minLength": {
+      "type": "integer"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     },
+     "oneOf": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "array"
+     },
+     "pattern": {
+      "type": "string"
+     },
+     "properties": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/SchemaNode"
+      },
+      "type": "object"
+     },
+     "propertyNames": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "readOnly": {
+      "type": "boolean"
+     },
+     "required": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "then": {
+      "$ref": "#/components/schemas/SchemaNode"
+     },
+     "title": {
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "object",
+       "array",
+       "string",
+       "integer",
+       "number",
+       "boolean",
+       "null"
+      ],
+      "type": "string"
+     },
+     "writeOnly": {
+      "type": "boolean"
+     },
+     "x-ledfx-choice-help": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "x-ledfx-enum-source": {
+      "type": "string"
+     },
+     "x-ledfx-enum-types": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "x-ledfx-labels": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "x-ledfx-leads": {
+      "type": "boolean"
+     },
+     "x-ledfx-percent-of": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     },
+     "x-ledfx-picture": {
+      "type": "boolean"
+     },
+     "x-ledfx-varies": {
+      "enum": [
+       "never",
+       "time",
+       "pixel"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "SettingChange": {
+    "properties": {
+     "now": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     },
+     "setting": {
+      "enum": [
+       "enabled",
+       "mode",
+       "port"
+      ],
+      "type": "string"
+     },
+     "then": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    },
+    "required": [
+     "setting",
+     "now",
+     "then"
+    ],
+    "type": "object"
+   },
+   "SilenceSceneSettings": {
+    "properties": {
+     "action": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/ActivateScene"
+       },
+       {
+        "$ref": "#/components/schemas/GoDark"
+       },
+       {
+        "$ref": "#/components/schemas/LetGo"
+       }
+      ]
+     },
+     "enabled": {
+      "default": false,
+      "type": "boolean"
+     },
+     "timeout_s": {
+      "default": 5.0,
+      "minimum": 0.0,
+      "type": "number"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "type": "object"
+   },
+   "SilenceSceneSettingsUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "action": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/ActivateSceneBody"
+       },
+       {
+        "$ref": "#/components/schemas/GoDark",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/LetGo",
+        "unevaluatedProperties": false
+       }
+      ]
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "timeout_s": {
+      "maximum": 86400,
+      "minimum": 0.0,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "SilenceSceneStatus": {
+    "properties": {
+     "audio_silent": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lights_let_go": {
+      "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "recovery_pending": {
+      "type": "boolean"
+     },
+     "state": {
+      "enum": [
+       "normal",
+       "silence_pending",
+       "activating",
+       "silence_active",
+       "restoring",
+       "startup_recovery",
+       "recovery_failed"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "audio_silent",
+     "reason",
+     "recovery_pending",
+     "lights_let_go"
+    ],
+    "type": "object"
+   },
+   "SwitchedOff": {
+    "properties": {
+     "by_virtual_id": {
+      "type": "string"
+     },
+     "reason": {
+      "enum": [
+       "same_leds",
+       "same_device"
+      ],
+      "type": "string"
+     },
+     "virtual_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "virtual_id",
+     "by_virtual_id",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "SystemInfo": {
+    "properties": {
+     "api_versions": {
+      "items": {
+       "enum": [
+        "v1",
+        "v2"
+       ],
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "config_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "config_error_message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "container": {
+      "type": "boolean"
+     },
+     "dev_mode": {
+      "type": "boolean"
+     },
+     "features": {
+      "$ref": "#/components/schemas/Features"
+     },
+     "frozen": {
+      "type": "boolean"
+     },
+     "github_sha": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hosts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "is_release": {
+      "type": "boolean"
+     },
+     "lights_off": {
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "offline": {
+      "type": "boolean"
+     },
+     "platform": {
+      "type": "string"
+     },
+     "python_version": {
+      "type": "string"
+     },
+     "restart_required": {
+      "type": "boolean"
+     },
+     "sending_paused": {
+      "type": "boolean"
+     },
+     "silence_scene": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SilenceSceneStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "url": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "version",
+     "api_versions",
+     "github_sha",
+     "is_release",
+     "offline",
+     "dev_mode",
+     "python_version",
+     "platform",
+     "frozen",
+     "container",
+     "url",
+     "hosts",
+     "config_error",
+     "config_error_message",
+     "restart_required",
+     "lights_off",
+     "sending_paused",
+     "features",
+     "silence_scene"
+    ],
+    "type": "object"
+   },
+   "SystemUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "lights_off": {
+      "type": "boolean"
+     },
+     "sending_paused": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "Trouble": {
+    "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TroubleCode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "since": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "reason",
+     "message",
+     "since"
+    ],
+    "type": "object"
+   },
+   "TroubleCode": {
+    "enum": [
+     "no_answer",
+     "unknown_host",
+     "wrong_login",
+     "refused",
+     "lost",
+     "not_this_service",
+     "too_old",
+     "unsupported",
+     "in_use",
+     "settings",
+     "local",
+     "hub",
+     "other"
+    ],
+    "type": "string"
+   },
+   "UnknownPlugin": {
+    "properties": {
+     "available": {
+      "const": false,
+      "default": false,
+      "type": "boolean"
+     },
+     "config": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "Virtual": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "auto_generated": {
+      "type": "boolean"
+     },
+     "blender_helper": {
+      "type": "boolean"
+     },
+     "color_override": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "config": {
+      "$ref": "#/components/schemas/VirtualConfigView"
+     },
+     "device_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dmx_mapped": {
+      "type": "boolean"
+     },
+     "dmx_paused": {
+      "type": "boolean"
+     },
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftOnLight"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "effect": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_plasma2d"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_rainbow"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_single_color"
+         }
+        ]
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectState"
+       },
+       {
+        "$ref": "#/components/schemas/UnknownPlugin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "last_effect_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "led_count": {
+      "type": "integer"
+     },
+     "matching_preset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "off_because": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SwitchedOff"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "part_of": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DevicePart"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pixel_count": {
+      "type": "integer"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/VirtualSegmentView"
+      },
+      "type": "array"
+     },
+     "streaming": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "config",
+     "device_id",
+     "part_of",
+     "auto_generated",
+     "blender_helper",
+     "segments",
+     "pixel_count",
+     "led_count",
+     "active",
+     "off_because",
+     "streaming",
+     "last_effect_id",
+     "effect",
+     "matching_preset_id",
+     "color_override",
+     "dmx_mapped",
+     "draft",
+     "dmx_paused"
+    ],
+    "type": "object"
+   },
+   "VirtualConfigPartial": {
+    "additionalProperties": false,
+    "properties": {
+     "center_offset": {
+      "maximum": 1000000,
+      "minimum": -1000000,
+      "type": "integer"
+     },
+     "frequency_max": {
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "frequency_min": {
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "grouping": {
+      "maximum": 4096,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "icon_name": {
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "mapping": {
+      "enum": [
+       "span",
+       "copy"
+      ],
+      "type": "string"
+     },
+     "max_brightness": {
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+     },
+     "name": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "preview_only": {
+      "type": "boolean"
+     },
+     "rotate": {
+      "maximum": 3,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "rows": {
+      "maximum": 4096,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "transition_mode": {
+      "enum": [
+       "Add",
+       "Dissolve",
+       "Push",
+       "Slide",
+       "Iris",
+       "Through White",
+       "Through Black",
+       "None"
+      ],
+      "type": "string"
+     },
+     "transition_time": {
+      "maximum": 5,
+      "minimum": 0,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
+   "VirtualConfigView": {
+    "properties": {
+     "center_offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "frequency_max": {
+      "default": 15000,
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "frequency_min": {
+      "default": 20,
+      "maximum": 15000,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "grouping": {
+      "default": 1,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "icon_name": {
+      "default": "mdi:led-strip-variant",
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "mapping": {
+      "default": "span",
+      "enum": [
+       "span",
+       "copy"
+      ],
+      "type": "string"
+     },
+     "max_brightness": {
+      "default": 1.0,
+      "maximum": 1,
+      "minimum": 0,
+      "type": "number"
+     },
+     "name": {
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "preview_only": {
+      "default": false,
+      "type": "boolean"
+     },
+     "rotate": {
+      "default": 0,
+      "maximum": 3,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "rows": {
+      "default": 1,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "transition_mode": {
+      "default": "Add",
+      "enum": [
+       "Add",
+       "Dissolve",
+       "Push",
+       "Slide",
+       "Iris",
+       "Through White",
+       "Through Black",
+       "None"
+      ],
+      "type": "string"
+     },
+     "transition_time": {
+      "default": 0.4,
+      "maximum": 5,
+      "minimum": 0,
+      "type": "number"
+     }
+    },
+    "required": [
+     "name",
+     "mapping",
+     "grouping",
+     "icon_name",
+     "max_brightness",
+     "center_offset",
+     "preview_only",
+     "transition_time",
+     "transition_mode",
+     "frequency_min",
+     "frequency_max",
+     "rows",
+     "rotate"
+    ],
+    "type": "object"
+   },
+   "VirtualNotSet": {
+    "properties": {
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason": {
+      "type": "string"
+     },
+     "virtual_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "virtual_id",
+     "reason",
+     "message"
+    ],
+    "type": "object"
+   },
+   "VirtualSegment": {
+    "additionalProperties": false,
+    "properties": {
+     "device_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     },
+     "end": {
+      "maximum": 1000000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "invert": {
+      "type": "boolean"
+     },
+     "start": {
+      "maximum": 1000000,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "device_id",
+     "start",
+     "end"
+    ],
+    "type": "object"
+   },
+   "VirtualSegmentView": {
+    "properties": {
+     "device_id": {
+      "type": "string"
+     },
+     "end": {
+      "type": "integer"
+     },
+     "invert": {
+      "type": "boolean"
+     },
+     "start": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "device_id",
+     "start",
+     "end",
+     "invert"
+    ],
+    "type": "object"
+   },
+   "VirtualUpdatePartial": {
+    "additionalProperties": false,
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "config": {
+      "$ref": "#/components/schemas/VirtualConfigPartial"
+     },
+     "dmx_paused": {
+      "type": "boolean"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/VirtualSegment"
+      },
+      "maxItems": 4096,
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "VirtualUpdated": {
+    "properties": {
+     "active": {
+      "type": "boolean"
+     },
+     "auto_generated": {
+      "type": "boolean"
+     },
+     "blender_helper": {
+      "type": "boolean"
+     },
+     "color_override": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "config": {
+      "$ref": "#/components/schemas/VirtualConfigView"
+     },
+     "device_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dmx_mapped": {
+      "type": "boolean"
+     },
+     "dmx_paused": {
+      "type": "boolean"
+     },
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftOnLight"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "effect": {
+      "anyOf": [
+       {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_plasma2d"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_rainbow"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_single_color"
+         }
+        ]
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectState"
+       },
+       {
+        "$ref": "#/components/schemas/UnknownPlugin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "last_effect_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "led_count": {
+      "type": "integer"
+     },
+     "matching_preset_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "off_because": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SwitchedOff"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "part_of": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DevicePart"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pixel_count": {
+      "type": "integer"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/VirtualSegmentView"
+      },
+      "type": "array"
+     },
+     "streaming": {
+      "type": "boolean"
+     },
+     "switched_off": {
+      "items": {
+       "$ref": "#/components/schemas/SwitchedOff"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "config",
+     "device_id",
+     "part_of",
+     "auto_generated",
+     "blender_helper",
+     "segments",
+     "pixel_count",
+     "led_count",
+     "active",
+     "off_because",
+     "streaming",
+     "last_effect_id",
+     "effect",
+     "matching_preset_id",
+     "color_override",
+     "dmx_mapped",
+     "draft",
+     "dmx_paused",
+     "switched_off"
+    ],
+    "type": "object"
+   }
+  }
+ },
+ "messages": {
+  "Changes": {
+   "properties": {
+    "changes": {
+     "items": {
+      "$ref": "#/components/schemas/ResourceNotice"
+     },
+     "type": "array"
+    },
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "type": {
+     "const": "changes",
+     "default": "changes",
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "changes"
+   ],
+   "type": "object"
+  },
+  "Hello": {
+   "properties": {
+    "api_version": {
+     "type": "string"
+    },
+    "client_id": {
+     "type": "string"
+    },
+    "type": {
+     "const": "hello",
+     "default": "hello",
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "client_id",
+    "api_version"
+   ],
+   "type": "object"
+  },
+  "JoinClients": {
+   "additionalProperties": false,
+   "properties": {
+    "client_type": {
+     "enum": [
+      "controller",
+      "visualiser",
+      "mobile",
+      "display",
+      "api",
+      "not-set",
+      "unknown"
+     ],
+     "type": "string"
+    },
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 64,
+       "minLength": 1,
+       "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "type": {
+     "const": "join_clients",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "name",
+    "client_type"
+   ],
+   "type": "object"
+  },
+  "Ok": {
+   "properties": {
+    "fps": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "type": {
+     "const": "ok",
+     "default": "ok",
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "fps"
+   ],
+   "type": "object"
+  },
+  "Resource": {
+   "enum": [
+    "virtual",
+    "device",
+    "hub",
+    "scene",
+    "preset",
+    "playlist",
+    "playlist_player",
+    "color",
+    "gradient",
+    "effect",
+    "effect_draft",
+    "schema",
+    "integration",
+    "config",
+    "audio_device",
+    "system",
+    "update",
+    "now_playing",
+    "client",
+    "asset",
+    "sendspin_server",
+    "snapcast_server",
+    "pad_set",
+    "song_moment",
+    "migration_report",
+    "job",
+    "found_device"
+   ],
+   "type": "string"
+  },
+  "ResourceNotice": {
+   "properties": {
+    "change": {
+     "enum": [
+      "changed",
+      "removed"
+     ],
+     "type": "string"
+    },
+    "id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "resource": {
+     "anyOf": [
+      {
+       "$ref": "#/components/schemas/Resource"
+      },
+      {
+       "type": "string"
+      }
+     ]
+    }
+   },
+   "required": [
+    "resource",
+    "id",
+    "change"
+   ],
+   "type": "object"
+  },
+  "SubscribeChanges": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "resources": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/components/schemas/Resource"
+       },
+       "maxItems": 27,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "type": {
+     "const": "subscribe_changes",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type"
+   ],
+   "type": "object"
+  }
+ }
+}

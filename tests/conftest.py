@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from homeassistant.const import (
@@ -18,6 +19,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.ledfx.const import CONF_APP, CONF_CA_CERTIFICATE, DOMAIN
 
 from .fake_ledfx import LEDFX_ID, FakeLedFx
+from .ledfx_api import LedFxApi
 
 Wait = Callable[[Callable[[], object]], Awaitable[None]]
 SetUp = Callable[[MockConfigEntry], Awaitable[None]]
@@ -26,13 +28,31 @@ SetUp = Callable[[MockConfigEntry], Awaitable[None]]
 ends_a_websocket = pytest.mark.parametrize("expected_lingering_timers", [True])
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Add what the tests run against."""
+    group = parser.getgroup("ledfx", "LedFx")
+    group.addoption(
+        "--ledfx-api",
+        type=Path,
+        metavar="FOLDER",
+        help="LedFx's description of its API: the folder openapi of its checkout",
+    )
+
+
+@pytest.fixture(scope="session")
+def ledfx_api(pytestconfig: pytest.Config) -> LedFxApi:
+    """What LedFx takes and answers, as it says itself."""
+    return LedFxApi(pytestconfig.option.ledfx_api)
+
+
 @pytest.fixture
-async def ledfx(socket_enabled: None) -> AsyncIterator[FakeLedFx]:
+async def ledfx(socket_enabled: None, ledfx_api: LedFxApi) -> AsyncIterator[FakeLedFx]:
     """A LedFx that runs."""
-    fake = FakeLedFx()
+    fake = FakeLedFx(ledfx_api)
     await fake.serve()
     yield fake
     await fake.stop()
+    assert not fake.unlike_ledfx
 
 
 def data_for(ledfx: FakeLedFx, **changes: Any) -> dict[str, Any]:
