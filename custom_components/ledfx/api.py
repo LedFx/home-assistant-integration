@@ -66,6 +66,7 @@ class Virtual(TypedDict):
     effect: Effect | None
     last_effect_id: str | None
     matching_preset_id: str | None
+    blender_helper: bool  # without LEDs, only there for the Blender of another one
 
 
 class Preset(TypedDict):

@@ -59,13 +59,20 @@ class LedFxData:
     """What LedFx said last."""
 
     system: System
-    virtuals: dict[str, Virtual]
+    virtuals: dict[str, Virtual]  # without the helpers of a Blender
     scenes: dict[str, Scene]
     effect_types: dict[str, EffectType]
     presets: dict[str, list[Preset]]  # by the effect types that lights run
     colors: dict[str, str]  # values by id
     audio: Audio
     mqtt_ids: list[str]  # LedFx's connections to Home Assistant through MQTT
+
+
+def _lights(virtuals: Iterable[Virtual]) -> dict[str, Virtual]:
+    """Return virtuals by id, without the helpers of a Blender."""
+    return {
+        virtual["id"]: virtual for virtual in virtuals if not virtual["blender_helper"]
+    }
 
 
 def _running(virtuals: Iterable[Virtual]) -> set[str]:
@@ -134,12 +141,13 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             self.client.audio(),
             self.client.mqtt_ids(),
         )
+        lights = _lights(virtuals)
         return LedFxData(
             system=system,
-            virtuals={virtual["id"]: virtual for virtual in virtuals},
+            virtuals=lights,
             scenes={scene["id"]: scene for scene in scenes},
             effect_types={effect["type"]: effect for effect in effect_types},
-            presets=await self._read_presets(_running(virtuals)),
+            presets=await self._read_presets(_running(lights.values())),
             colors={color["id"]: color["value"] for color in colors},
             audio=audio,
             mqtt_ids=mqtt_ids,
@@ -169,11 +177,11 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         """Read some virtuals again, or all of them if an id is None."""
         named = [virtual_id for virtual_id in ids if virtual_id is not None]
         if len(named) < len(ids):
-            return {virtual["id"]: virtual for virtual in await self.client.virtuals()}
+            return _lights(await self.client.virtuals())
         read = await asyncio.gather(*map(self.client.virtual, named))
         virtuals = dict(self.data.virtuals)
         for virtual_id, virtual in zip(named, read, strict=True):
-            if virtual is None:
+            if virtual is None or virtual["blender_helper"]:
                 virtuals.pop(virtual_id, None)
             else:
                 virtuals[virtual_id] = virtual
