@@ -113,6 +113,7 @@ async def test_scene(
     await wait_for(lambda: shows(SHELF).attributes["effect"] == "Energy")
     await act(hass, "scene.turn_on", "scene.ledfx_party")
     await wait_for(lambda: shows(SHELF).attributes["effect"] == "Rainbow")
+    await wait_for(lambda: shows("sensor.ledfx_scene").state == "Party")
 
 
 async def test_all_lights(

@@ -5,7 +5,7 @@ from itertools import count
 import math
 import struct
 
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -48,6 +48,26 @@ async def test_lights_and_scenes_come_and_go(
     await ledfx.ask("DELETE", f"scenes/{scene['id']}")
     await wait_for(lambda: hass.states.get("light.desk") is None)
     await wait_for(lambda: hass.states.get("scene.ledfx_evening") is None)
+
+
+async def test_the_scene_that_shows(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    sensor = "sensor.ledfx_scene"
+    calm = await ledfx.ask("POST", "scenes", {"name": "Calm"})
+    await wait_for(lambda: shows(sensor).state == "Calm")  # it is what runs
+    await ledfx.run(lights.shelf, "energy")
+    await wait_for(lambda: shows(sensor).state == STATE_UNKNOWN)
+    await ledfx.ask("POST", "scenes", {"name": "Party"})
+    await wait_for(lambda: shows(sensor).state == "Party")
+    # Started on LedFx's page.
+    await ledfx.ask("POST", f"scenes/{calm['id']}/activate")
+    await wait_for(lambda: shows(sensor).state == "Calm")
+    # For a moment, as when somebody rings.
+    red = {"type": "single_color", "config": {"color": "red"}, "restore_after_s": 1}
+    await ledfx.ask("PUT", f"virtuals/{lights.shelf}/effect", red)
+    await wait_for(lambda: shows(sensor).state == STATE_UNKNOWN)
+    await wait_for(lambda: shows(sensor).state == "Calm")
 
 
 async def test_a_playlist_changes_the_lights(

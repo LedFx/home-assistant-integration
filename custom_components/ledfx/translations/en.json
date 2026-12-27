@@ -114,6 +114,11 @@
         "name": "Sound input"
       }
     },
+    "sensor": {
+      "scene": {
+        "name": "Scene"
+      }
+    },
     "switch": {
       "all_lights": {
         "name": "All lights"

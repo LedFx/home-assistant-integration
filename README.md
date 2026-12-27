@@ -66,6 +66,7 @@ LedFx itself is a device too:
 | Entity | What it does |
 |---|---|
 | Scenes | One for each scene of LedFx |
+| Scene | The scene that the lights show, whoever started it: Home Assistant, LedFx's page or a playlist. It is unknown while they show something else. Of several at once, it is the one that came last |
 | All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
 | Send to the lights | Off, LedFx sends no more pictures, so that another program can have the lights. See [below](#give-the-lights-to-another-program) |
 | Sound input | What LedFx listens to |
@@ -180,6 +181,33 @@ The second one turns off the lights themselves, not **All lights**, so that the 
 can still make the strip red. While **All lights** is off, an automation stops at the step
 that starts a light of LedFx. With `continue_on_error: true` on that step, the rest runs.
 
+Let something that LedFx doesn't control go with a scene, whoever starts that:
+
+```yaml
+automation:
+  - alias: Fog for the party
+    triggers:
+      - trigger: state
+        entity_id: sensor.ledfx_scene
+        to: "Party"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.fog_machine
+  - alias: No fog after the party
+    triggers:
+      - trigger: state
+        entity_id: sensor.ledfx_scene
+        from: "Party"
+    actions:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.fog_machine
+```
+
+A light that turns red for a moment, when somebody rings, ends the scene for as long.
+Put `for: "00:00:15"` into the second trigger if that matters.
+
 ## Coming from MQTT
 
 LedFx can also show its lights through MQTT. With both, each light is there twice.
@@ -187,6 +215,8 @@ LedFx can also show its lights through MQTT. With both, each light is there twic
 - If you set up the LedFx app here, the setup says so and deletes LedFx's MQTT connection
   to Home Assistant once you confirm.
 - For another LedFx, a repair asks which one you want to keep.
+- In place of the **Scene Selector**, the scenes start one, and the sensor **Scene** says
+  which one shows.
 
 The new lights are new entities: choose them in the automations that used the old ones.
 A connection to an MQTT broker that isn't for Home Assistant always stays.
