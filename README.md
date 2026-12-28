@@ -365,15 +365,27 @@ A connection to an MQTT broker that isn't for Home Assistant always stays.
 
 ## Coming from another integration for LedFx
 
-Home Assistant keeps one integration with the name `ledfx`. To change over:
+Home Assistant keeps one integration with the name `ledfx`. This is how you change over, for
+example from [hass-ledfx](https://github.com/shuricksumy/hass-ledfx):
 
-1. Delete the old entry under **Settings > Devices & services**.
-2. Uninstall the old integration in the Marketplace, or delete
-   `custom_components/ledfx` if you copied it there, and restart Home Assistant.
-3. Install this one and set it up.
+1. Uninstall the old integration in the Marketplace. That deletes its entry under
+   **Settings > Devices & services** too. If you copied it to `custom_components/ledfx`,
+   delete the entry and that folder yourself.
+2. Restart Home Assistant.
+3. Install this one, and enter the address of LedFx again in its setup.
 
-If an old entry is still there, this integration takes over its address and makes new
-entities. Automations need the new ones either way.
+If an old entry is still there, this integration takes over its address. Your lights,
+presets and scenes are in LedFx and stay.
+
+What is different in your dashboards and automations:
+
+- **All entities are new.** If another integration has a light of the same name, such as
+  WLED, the one of LedFx gets `_2` at its end: `light.boombox_2`.
+- **Presets aren't in the list of effects any more.** In place of `rain - ripples` there, choose
+  the preset in the light's select, or start both with
+  [`ledfx.set_effect`](#the-action-ledfxset_effect).
+- **A login** with a user name and a password in front of LedFx doesn't work here, only a
+  token.
 
 ## How it stays up to date
 
