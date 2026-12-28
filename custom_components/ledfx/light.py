@@ -6,6 +6,7 @@ from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
     ATTR_EFFECT,
     ATTR_RGB_COLOR,
+    DOMAIN as LIGHT_DOMAIN,
     ColorMode,
     LightEntity,
     LightEntityFeature,
@@ -19,7 +20,7 @@ from homeassistant.util.json import JsonObjectType
 from .api import Preset
 from .const import DOMAIN
 from .coordinator import LedFxConfigEntry, LedFxCoordinator
-from .entity import LedFxLightEntity, async_follow
+from .entity import LedFxLightEntity, async_follow, object_id_of
 from .helpers import errors_for_people, id_of_name, unique_names
 
 PARALLEL_UPDATES = 0
@@ -53,6 +54,7 @@ class LedFxLight(LedFxLightEntity, LightEntity):
     def __init__(self, coordinator: LedFxCoordinator, virtual_id: str) -> None:
         """Set up the light."""
         super().__init__(coordinator, virtual_id, virtual_id)
+        self.entity_id = f"{LIGHT_DOMAIN}.{object_id_of(self.virtual)}"
 
     @property
     @override
