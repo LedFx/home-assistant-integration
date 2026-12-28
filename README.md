@@ -1,16 +1,22 @@
 # LedFx for Home Assistant
 
-> **Not ready to install yet: it waits for LedFx 3.0.0**, which isn't out. Until then
-> there is no release of it.
+> **This is a release candidate** until LedFx 3.0.0 is out: nearly finished, for people who
+> want to try it now. It needs LedFx 3.0.0rc1 or newer. Make a backup of Home Assistant
+> first. The next candidates and 1.0.0 then come as updates.
+>
+> Nobody has tried `ledfx.flash` and **Send to the lights** on real LEDs yet. Tell us how it
+> goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), also when everything
+> works.
 
 [LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
 integration brings its lights, effects and scenes to Home Assistant, so that your
 automations can use them: start a scene when the music starts, turn the lights off with
 the rest of the house, or make a strip red when somebody rings.
 
-It needs **LedFx 3.0.0** and **Home Assistant 2026.11**, or newer. LedFx runs on a computer
-in your network or as [an app of Home Assistant](https://github.com/LedFx/home-assistant-app).
-What LedFx tells Home Assistant stays in your network.
+It needs **LedFx 3.0.0** (or its candidate) and **Home Assistant 2026.11**, or newer. LedFx
+runs on a computer in your network or as
+[an app of Home Assistant](https://github.com/LedFx/home-assistant-app). What LedFx tells
+Home Assistant stays in your network.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -464,6 +470,10 @@ To release a version, such as 1.2.0:
    ```
 
 The Marketplace offers it as an update a few hours later.
+
+A candidate, such as 1.2.0rc1, is made the same way. Add `--prerelease` only if there is a
+finished release already: without one, the Marketplace installs `main` in place of a
+prerelease.
 <!-- ha-marketplace:exclude-end -->
 
 ## License
