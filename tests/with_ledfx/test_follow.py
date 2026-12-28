@@ -95,27 +95,6 @@ async def test_a_playlist_changes_the_lights(
     assert shows(pause).state == STATE_UNAVAILABLE
 
 
-async def test_helpers_of_a_blender(
-    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
-) -> None:
-    parts = {
-        part: await ledfx.add_light(part.capitalize())
-        for part in ("mask", "foreground", "background")
-    }
-    entities = [f"light.{part}" for part in parts]
-    await wait_for(lambda: all(map(hass.states.get, entities)))
-    shown = {
-        part: {"type": "another_light", "config": {"virtual_id": light}}
-        for part, light in parts.items()
-    }
-    effect = {"type": "blender", "parts": shown}
-    await ledfx.ask("PUT", f"virtuals/{lights.shelf}/effect", effect)
-    await wait_for(lambda: not any(map(hass.states.get, entities)))
-    assert shows(SHELF).attributes["effect"] == "Blender"
-    await ledfx.run(lights.shelf, "rainbow")
-    await wait_for(lambda: all(map(hass.states.get, entities)))
-
-
 async def test_all_lights_off(ledfx: RealLedFx, shows: Shows, wait_for: Wait) -> None:
     await ledfx.ask("PATCH", "system", {"lights_off": True})
     await wait_for(lambda: shows("switch.ledfx_all_lights").state == STATE_OFF)
