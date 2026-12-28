@@ -344,6 +344,27 @@ async def test_app_that_announced_itself_before_the_installation(
     assert (await start(hass))["step_id"] == "manual"
 
 
+async def test_app_chosen_while_home_assistant_offers_it(
+    hass: HomeAssistant, ledfx: FakeLedFx, supervisor: AsyncMock
+) -> None:
+    await announce(hass, ledfx)
+    flow = await answer(hass, await start(hass), {"next_step_id": "app"})
+    assert flow["step_id"] == "app_confirm"
+    result = await answer(hass, flow, {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    # The offer goes, as there is nothing left to set up.
+    assert hass.config_entries.flow.async_progress() == []
+
+
+async def test_by_hand_while_home_assistant_offers_the_app(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    await announce(hass, ledfx)
+    result = await answer(hass, await start(hass), form_for(ledfx))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert hass.config_entries.flow.async_progress() == []
+
+
 async def test_supervisor_that_does_not_answer(
     hass: HomeAssistant, ledfx: FakeLedFx, supervisor: AsyncMock
 ) -> None:
