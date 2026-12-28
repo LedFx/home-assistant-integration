@@ -10,6 +10,7 @@ from homeassistant.config_entries import (
     SOURCE_IGNORE,
     SOURCE_REAUTH,
     SOURCE_RECONFIGURE,
+    SOURCE_USER,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -335,7 +336,10 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
             raise _UnusableError("cannot_connect", reason=str(error)) from error
         if system["id"] is None:
             raise _UnusableError("safe_mode")
-        await self.async_set_unique_id(system["id"])
+        # Somebody who sets it up needn't take the offer that Home Assistant shows.
+        await self.async_set_unique_id(
+            system["id"], raise_on_progress=self.source != SOURCE_USER
+        )
 
     async def _finish(self) -> ConfigFlowResult:
         """Store what works, in a new entry or in the one that asked."""
