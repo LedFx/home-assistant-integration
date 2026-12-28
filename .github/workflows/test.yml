@@ -2,6 +2,9 @@ name: Test
 
 on:
   pull_request:
+  merge_group: # an entry of main's merge queue, which "CI passed" answers for
+  # A push runs everything, also after the queue: a release's version is pushed
+  # to main past it.
   push:
     branches: [main]
   schedule:
@@ -61,6 +64,7 @@ jobs:
 
   # LedFx's main, as it is now. When this fails and nothing changed here, LedFx did.
   with-ledfx:
+    if: github.event_name != 'merge_group' # see ci-passed
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -78,6 +82,7 @@ jobs:
       - run: scripts/try-ledfx ghcr.io/ledfx/ledfx:edge
 
   with-home-assistant:
+    if: github.event_name != 'merge_group' # see ci-passed
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -106,6 +111,7 @@ jobs:
         uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
   marketplace:
+    if: github.event_name != 'merge_group' # see ci-passed
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -113,3 +119,21 @@ jobs:
         uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
           category: integration
+
+  # What the merge queue waits for. It needs no with-ledfx, with-home-assistant or
+  # marketplace: they depend on things that change outside this repository, so the
+  # pull request runs them and the queue doesn't.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [check, test, hassfest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail unless every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
