@@ -263,6 +263,46 @@ async def test_set_effect_with_a_preset_and_settings(
     assert (await ledfx.light(lights.shelf))["effect"]["config"]["speed"] == 3
 
 
+async def test_set_effect_with_a_preset_of_a_blender(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights
+) -> None:
+    """Such a preset also has the three effects that the Blender mixes."""
+
+    async def mix() -> dict[str, str]:
+        parts = (await ledfx.light(lights.matrix))["effect"]["parts"]
+        return {name: part and part["type"] for name, part in parts.items()}
+
+    def parts(mask: str) -> dict[str, dict[str, str]]:
+        return {
+            "mask": {"type": mask},
+            "foreground": {"type": "rainbow"},
+            "background": {"type": "single_color"},
+        }
+
+    new = {"name": "Mix", "config": {}, "parts": parts("energy")}
+    preset = await ledfx.ask("POST", "effects/blender/presets", new)
+    try:
+        await ledfx.ask(
+            "PUT",
+            f"virtuals/{lights.matrix}/effect",
+            {"type": "blender", "parts": parts("scan")},
+        )
+        before = await mix()
+        chosen = {"effect": "Blender", "preset": "Mix"}
+        await set_effect(hass, MATRIX, **chosen, restore_after=60)
+        assert await mix() == before | {"mask": "energy"}
+        await act(hass, f"{DOMAIN}.restore_effect", MATRIX)
+        assert await mix() == before
+        await set_effect(hass, MATRIX, **chosen, settings={"brightness": 0.5})
+        assert await mix() == before | {"mask": "energy"}
+        # LedFx's own preset has none, and leaves those of the light.
+        built_in = {"effect": "Blender", "preset": "reset"}
+        await set_effect(hass, MATRIX, **built_in, settings={"brightness": 0.7})
+        assert await mix() == before | {"mask": "energy"}
+    finally:
+        await ledfx.ask("DELETE", f"effects/blender/presets/{preset['id']}")
+
+
 @pytest.mark.parametrize(
     ("settings", "reason"),
     [

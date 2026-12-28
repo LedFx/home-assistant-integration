@@ -104,16 +104,12 @@ async def test_helpers_of_a_blender(
     }
     entities = [f"light.{part}" for part in parts]
     await wait_for(lambda: all(map(hass.states.get, entities)))
-    blender = await ledfx.ask("GET", "schemas/effect/blender")
-    if "mask" in blender["schema"]["properties"]:  # it takes the lights as settings
-        await ledfx.run(lights.shelf, "blender", **parts)
-    else:  # it runs three effects itself, and one of them can show another light
-        shown = {
-            part: {"type": "another_light", "config": {"virtual_id": light}}
-            for part, light in parts.items()
-        }
-        effect = {"type": "blender", "parts": shown}
-        await ledfx.ask("PUT", f"virtuals/{lights.shelf}/effect", effect)
+    shown = {
+        part: {"type": "another_light", "config": {"virtual_id": light}}
+        for part, light in parts.items()
+    }
+    effect = {"type": "blender", "parts": shown}
+    await ledfx.ask("PUT", f"virtuals/{lights.shelf}/effect", effect)
     await wait_for(lambda: not any(map(hass.states.get, entities)))
     assert shows(SHELF).attributes["effect"] == "Blender"
     await ledfx.run(lights.shelf, "rainbow")

@@ -12,7 +12,7 @@ import pytest
 from custom_components.ledfx.const import DOMAIN
 
 from .conftest import Wait
-from .fake_ledfx import MATRIX, SHELF, FakeLedFx
+from .fake_ledfx import MATRIX, PARTS, SHELF, FakeLedFx
 
 SHELF_LIGHT = "light.shelf"
 MATRIX_LIGHT = "light.matrix"
@@ -49,6 +49,7 @@ async def test_effects_for_a_matrix_are_only_offered_there(hass: HomeAssistant) 
         "Single Color",
     ]
     assert state_of(hass, MATRIX_LIGHT).attributes["effect_list"] == [
+        "Blender",
         "Plasma2d",
         "Rainbow",
         "Single Color",
@@ -223,6 +224,27 @@ async def test_two_effects_with_one_name(
             {
                 "type": "rainbow",
                 "config": {"speed": 3, "blur": 2},
+                "restore_after_s": 10.0,
+            },
+        ),
+        (
+            {"effect": "blender", "preset": "Mix", "restore_after": 10},
+            "PUT",
+            "effect",
+            {
+                "type": "blender",
+                "config": {"brightness": 0.5},
+                "parts": PARTS,
+                "restore_after_s": 10.0,
+            },
+        ),
+        (
+            {"effect": "blender", "preset": "reset", "restore_after": 10},
+            "PUT",
+            "effect",
+            {
+                "type": "blender",
+                "config": {"brightness": 1},
                 "restore_after_s": 10.0,
             },
         ),

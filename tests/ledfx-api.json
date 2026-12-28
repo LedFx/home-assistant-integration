@@ -168,6 +168,9 @@
           {
            "oneOf": [
             {
+             "$ref": "#/components/schemas/EffectState_blender"
+            },
+            {
              "$ref": "#/components/schemas/EffectState_plasma2d"
             },
             {
@@ -447,6 +450,9 @@
           "oneOf": [
            {
             "$ref": "#/components/schemas/EffectSchema"
+           },
+           {
+            "$ref": "#/components/schemas/EffectPartSchema"
            }
           ]
          },
@@ -1400,6 +1406,57 @@
     ],
     "type": "object"
    },
+   "EffectConfig_blender": {
+    "properties": {
+     "advanced": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "background_brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "background_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "blur": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "diag": {
+      "type": "boolean"
+     },
+     "flip": {
+      "type": "boolean"
+     },
+     "invert_mask": {
+      "type": "boolean"
+     },
+     "mask_cutoff": {
+      "maximum": 1.0,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "mirror": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "EffectConfig_plasma2d": {
     "properties": {
      "advanced": {
@@ -1644,11 +1701,213 @@
     },
     "type": "object"
    },
+   "EffectPartBody": {
+    "additionalProperties": false,
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "config": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_blender",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_plasma2d",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_rainbow",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_single_color",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/SavedEffectSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "type": "object"
+   },
+   "EffectPartSchema": {
+    "properties": {
+     "advanced": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "hidden": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "kind": {
+      "const": "effect_part",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "schema": {
+      "$ref": "#/components/schemas/ObjectSchema"
+     },
+     "search_words": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema",
+     "kind",
+     "type",
+     "name",
+     "summary",
+     "search_words",
+     "advanced",
+     "hidden"
+    ],
+    "type": "object"
+   },
+   "EffectPartState": {
+    "anyOf": [
+     {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/EffectState_plasma2d"
+       },
+       {
+        "$ref": "#/components/schemas/EffectState_rainbow"
+       },
+       {
+        "$ref": "#/components/schemas/EffectState_single_color"
+       }
+      ]
+     },
+     {
+      "$ref": "#/components/schemas/SavedEffectState"
+     },
+     {
+      "$ref": "#/components/schemas/UnknownPlugin"
+     }
+    ]
+   },
+   "EffectPartsBody": {
+    "additionalProperties": false,
+    "properties": {
+     "background": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "foreground": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mask": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "EffectParts_blender": {
+    "properties": {
+     "background": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "foreground": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "mask": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "mask",
+     "foreground",
+     "background"
+    ],
+    "type": "object"
+   },
    "EffectPatch": {
     "additionalProperties": false,
     "properties": {
      "config": {
       "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_blender",
+        "unevaluatedProperties": false
+       },
        {
         "$ref": "#/components/schemas/EffectConfig_plasma2d",
         "unevaluatedProperties": false
@@ -1690,6 +1949,10 @@
      "config": {
       "anyOf": [
        {
+        "$ref": "#/components/schemas/EffectConfig_blender",
+        "unevaluatedProperties": false
+       },
+       {
         "$ref": "#/components/schemas/EffectConfig_plasma2d",
         "unevaluatedProperties": false
        },
@@ -1703,6 +1966,16 @@
        },
        {
         "$ref": "#/components/schemas/SavedEffectSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parts": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EffectPartsBody"
        },
        {
         "type": "null"
@@ -1759,6 +2032,12 @@
      "name": {
       "type": "string"
      },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/PartSchema"
+      },
+      "type": "array"
+     },
      "schema": {
       "$ref": "#/components/schemas/ObjectSchema"
      },
@@ -1781,6 +2060,9 @@
      "type": {
       "type": "string"
      },
+     "usable_as_part": {
+      "type": "boolean"
+     },
      "uses_melbank_range": {
       "type": "boolean"
      },
@@ -1799,6 +2081,8 @@
      "category_name",
      "uses_melbank_range",
      "uses_rows",
+     "parts",
+     "usable_as_part",
      "advanced",
      "hidden"
     ],
@@ -1810,6 +2094,9 @@
       "anyOf": [
        {
         "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_blender"
+         },
          {
           "$ref": "#/components/schemas/EffectState_plasma2d"
          },
@@ -1839,6 +2126,42 @@
     "required": [
      "effect",
      "switched_off"
+    ],
+    "type": "object"
+   },
+   "EffectState_blender": {
+    "properties": {
+     "config": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_blender"
+       }
+      ],
+      "required": [
+       "blur",
+       "flip",
+       "mirror",
+       "brightness",
+       "background_color",
+       "background_brightness",
+       "diag",
+       "invert_mask",
+       "mask_cutoff"
+      ],
+      "type": "object"
+     },
+     "parts": {
+      "$ref": "#/components/schemas/EffectParts_blender"
+     },
+     "type": {
+      "const": "blender",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config",
+     "parts"
     ],
     "type": "object"
    },
@@ -3071,6 +3394,25 @@
     ],
     "type": "object"
    },
+   "PartSchema": {
+    "properties": {
+     "description": {
+      "type": "string"
+     },
+     "key": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title",
+     "description"
+    ],
+    "type": "object"
+   },
    "Playlist": {
     "properties": {
      "default_duration_ms": {
@@ -3366,6 +3708,9 @@
        {
         "oneOf": [
          {
+          "$ref": "#/components/schemas/EffectState_blender"
+         },
+         {
           "$ref": "#/components/schemas/EffectState_plasma2d"
          },
          {
@@ -3399,6 +3744,18 @@
    "PresetRef": {
     "additionalProperties": false,
     "properties": {
+     "part": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "preset_id": {
       "maxLength": 128,
       "minLength": 1,
@@ -3542,6 +3899,9 @@
       "anyOf": [
        {
         "oneOf": [
+         {
+          "$ref": "#/components/schemas/EffectState_blender"
+         },
          {
           "$ref": "#/components/schemas/EffectState_plasma2d"
          },
@@ -3784,9 +4144,6 @@
      },
      "x-ledfx-leads": {
       "type": "boolean"
-     },
-     "x-ledfx-made-for-it-icon": {
-      "type": "string"
      },
      "x-ledfx-percent-of": {
       "anyOf": [
@@ -4268,6 +4625,9 @@
        {
         "oneOf": [
          {
+          "$ref": "#/components/schemas/EffectState_blender"
+         },
+         {
           "$ref": "#/components/schemas/EffectState_plasma2d"
          },
          {
@@ -4304,6 +4664,19 @@
      },
      "led_count": {
       "type": "integer"
+     },
+     "matching_part_preset_ids": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object"
      },
      "matching_preset_id": {
       "anyOf": [
@@ -4368,6 +4741,7 @@
      "last_effect_id",
      "effect",
      "matching_preset_id",
+     "matching_part_preset_ids",
      "color_override",
      "dmx_mapped",
      "draft",
@@ -4707,6 +5081,9 @@
        {
         "oneOf": [
          {
+          "$ref": "#/components/schemas/EffectState_blender"
+         },
+         {
           "$ref": "#/components/schemas/EffectState_plasma2d"
          },
          {
@@ -4743,6 +5120,19 @@
      },
      "led_count": {
       "type": "integer"
+     },
+     "matching_part_preset_ids": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object"
      },
      "matching_preset_id": {
       "anyOf": [
@@ -4813,6 +5203,7 @@
      "last_effect_id",
      "effect",
      "matching_preset_id",
+     "matching_part_preset_ids",
      "color_override",
      "dmx_mapped",
      "draft",

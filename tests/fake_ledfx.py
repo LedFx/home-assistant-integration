@@ -25,6 +25,13 @@ PARTY = "scn_phmkrkanym"
 EVENING = "pls_7c2m4x9kqa"
 NIGHT = "pls_0b6d8f3hjw"
 TOKEN = "a-token-of-the-proxy"
+# What a Blender mixes, and that of LedFx's own presets of it.
+PARTS = {
+    "mask": {"type": "rainbow", "config": {"speed": 5}},
+    "foreground": {"type": "single_color", "config": {"color": "#ff0000"}},
+    "background": None,
+}
+NO_PARTS = dict.fromkeys(PARTS)
 
 Json = dict[str, Any]
 
@@ -87,6 +94,7 @@ class FakeLedFx:
             {"type": "rainbow", "name": "Rainbow", "uses_rows": False},
             {"type": "single_color", "name": "Single Color", "uses_rows": False},
             {"type": "plasma2d", "name": "Plasma2d", "uses_rows": True},
+            {"type": "blender", "name": "Blender", "uses_rows": True},
         ]
         self.presets = {
             "rainbow": [
@@ -96,7 +104,14 @@ class FakeLedFx:
             "single_color": [
                 _preset("reset", "reset", "single_color", color="#ff0000")
             ],
+            "blender": [
+                _preset("reset", "reset", "blender", brightness=1),
+                _preset("mix", "Mix", "blender", brightness=0.5),
+            ],
         }
+        reset, mix = self.presets["blender"]
+        reset["effect"]["parts"] = NO_PARTS
+        mix["effect"]["parts"] = PARTS
         self.colors = [
             {"id": "col_0000000003", "name": "orange", "value": "#ff7800"},
         ]
