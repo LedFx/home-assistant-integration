@@ -447,9 +447,14 @@ CI also runs the [checks that LedFx's repositories share](https://github.com/Led
 such as zizmor's of the workflows. With [mise](https://mise.jdx.dev), `mise run check`
 runs them here.
 
+A pull request goes into `main` through GitHub's
+[merge queue](https://github.com/LedFx/.github/blob/main/docs/merge-queue.md), which checks
+it once more on top of what is ahead of it.
+
 To release a version, such as 1.2.0:
 
 1. Set `"version": "1.2.0"` in `custom_components/ledfx/manifest.json`, on `main`.
+   An admin pushes this straight to `main`, past the merge queue.
 2. Wait until the checks of that commit are green.
 3. Make the release. Its tag is the version of the manifest, without a `v`, and its notes are
    what people read before they update:
