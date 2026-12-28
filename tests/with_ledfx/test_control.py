@@ -16,9 +16,9 @@ from ..conftest import Wait
 from .conftest import Lights, Shows
 from .real_ledfx import RealLedFx
 
-SHELF = "light.ledfx_shelf"
-MATRIX = "light.ledfx_matrix"
-SHELF_PRESET = "select.ledfx_shelf_preset"
+SHELF = "light.shelf"
+MATRIX = "light.matrix"
+SHELF_PRESET = "select.shelf_preset"
 
 pytestmark = pytest.mark.usefixtures("loaded")
 
@@ -79,10 +79,7 @@ async def test_every_effect_starts_and_shows_its_name(
         light = await ledfx.light(lights.matrix)
         assert (name, light["active"]) == (name, True)
         assert (name, shows(MATRIX).attributes["effect"]) == (name, name)
-        assert (name, shows("select.ledfx_matrix_preset").state) != (
-            name,
-            "unavailable",
-        )
+        assert (name, shows("select.matrix_preset").state) != (name, "unavailable")
         seen.add(light["effect"]["type"])
     assert seen == types
     # Those for rows are not offered on a strip.
