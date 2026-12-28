@@ -32,6 +32,7 @@ from .api import (
     Preset,
     Scene,
     System,
+    Track,
     Update,
     Virtual,
 )
@@ -50,6 +51,7 @@ _RESOURCES: Final = frozenset(
         "device",
         "effect",
         "integration",
+        "now_playing",
         "playlist",
         "playlist_player",
         "preset",
@@ -79,6 +81,7 @@ class LedFxData:
     presets: dict[str, list[Preset]]  # by the effect types that lights run
     colors: dict[str, str]  # values by id
     audio: Audio
+    track: Track | None  # the song
     update: Update
     mqtt_ids: list[str]  # LedFx's connections to Home Assistant through MQTT
 
@@ -163,12 +166,13 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
 
     async def _read_all(self) -> LedFxData:
         system = await self._read_system()
-        virtuals, scenes, effect_types, colors, audio = await asyncio.gather(
+        virtuals, scenes, effect_types, colors, audio, track = await asyncio.gather(
             self.client.virtuals(),
             self.client.scenes(),
             self.client.effect_types(),
             self.client.colors(),
             self.client.audio(),
+            self.client.track(),
         )
         # Apart, as the types of gather end at six.
         brightness, playlists, player, update, mqtt_ids, devices = await asyncio.gather(
@@ -192,6 +196,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             presets=await self._read_presets(_running(lights.values())),
             colors={color["id"]: color["value"] for color in colors},
             audio=audio,
+            track=track,
             update=update,
             mqtt_ids=mqtt_ids,
         )
@@ -274,6 +279,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             data = replace(data, audio=await self.client.audio())
         if "playlist_player" in changed:
             data = replace(data, player=await self.client.playlist_player())
+        if "now_playing" in changed:
+            data = replace(data, track=await self.client.track())
         if "update" in changed:
             data = replace(data, update=await self.client.update())
         if "integration" in changed:

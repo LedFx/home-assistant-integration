@@ -136,6 +136,17 @@
     "sensor": {
       "scene": {
         "name": "Scene"
+      },
+      "song": {
+        "name": "Song",
+        "state_attributes": {
+          "album": {
+            "name": "Album"
+          },
+          "artist": {
+            "name": "Artist"
+          }
+        }
       }
     },
     "switch": {

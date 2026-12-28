@@ -3,6 +3,7 @@
 import asyncio
 from itertools import count
 import math
+from pathlib import Path
 import struct
 
 from homeassistant.const import (
@@ -73,6 +74,24 @@ async def test_the_scene_that_shows(
     await ledfx.ask("PUT", f"virtuals/{lights.shelf}/effect", red)
     await wait_for(lambda: shows(sensor).state == STATE_UNKNOWN)
     await wait_for(lambda: shows(sensor).state == "Calm")
+
+
+async def test_song(
+    hass: HomeAssistant, ledfx: RealLedFx, shows: Shows, wait_for: Wait
+) -> None:
+    sensor = "sensor.ledfx_song"
+    assert shows(sensor).state == STATE_UNKNOWN
+    port = 9147
+    script = Path(__file__).parent / "soloist.py"
+    await asyncio.to_thread(ledfx.run_beside, script, str(port))
+    config = {"name": "Spotify", "port": port}
+    spotify = {"type": "spotify", "active": True, "config": config}
+    await ledfx.ask("POST", "integrations", spotify)
+    await wait_for(lambda: shows(sensor).state == "One More Time")
+    assert shows(sensor).attributes["artist"] == "Daft Punk"
+    assert shows(sensor).attributes["album"] == "Discovery"
+    await wait_for(lambda: shows(sensor).state == "Digital Love")
+    await wait_for(lambda: shows(sensor).state == STATE_UNKNOWN)  # it is paused
 
 
 async def test_a_playlist_changes_the_lights(

@@ -35,6 +35,7 @@ async def test_which_entities_there_are(
         "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
         "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
         "sensor.ledfx_scene": f"{LEDFX_ID}_scene",
+        "sensor.ledfx_song": f"{LEDFX_ID}_song",
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
         "switch.ledfx_pause_playlist": f"{LEDFX_ID}_pause_playlist",
         "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
@@ -394,6 +395,29 @@ async def test_playlists_change(
     await ledfx.tell("playlist_player")
     await wait_for(lambda: value(hass, "select.ledfx_playlist") == "none")
     await wait_for(lambda: options() == ["none"])
+
+
+async def test_song(hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait) -> None:
+    async def shows(state: str, artist: str | None) -> None:
+        await wait_for(lambda: value(hass, "sensor.ledfx_song") == state)
+        song = hass.states.get("sensor.ledfx_song")
+        assert song
+        assert song.attributes.get("artist") == artist
+
+    song = {"title": "One More Time", "artist": "Daft Punk", "album": "Discovery"}
+    await shows(STATE_UNKNOWN, None)
+    # Not every player says whether it plays.
+    for plays, state in ((True, "One More Time"), (None, "One More Time")):
+        ledfx.now_playing["track"] = song | {"is_playing": plays}
+        await ledfx.tell("now_playing")
+        await shows(state, "Daft Punk")
+    ledfx.now_playing["track"] = song | {"is_playing": False}
+    await ledfx.tell("now_playing")
+    await shows(STATE_UNKNOWN, None)
+    # A state has 255 characters at most.
+    ledfx.now_playing["track"] = song | {"title": "La " * 100, "is_playing": True}
+    await ledfx.tell("now_playing")
+    await shows(("La " * 100)[:255], "Daft Punk")
 
 
 async def test_new_renamed_and_deleted(

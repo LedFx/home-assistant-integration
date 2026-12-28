@@ -37,6 +37,9 @@
     "sensor": {
       "scene": {
         "default": "mdi:palette"
+      },
+      "song": {
+        "default": "mdi:music"
       }
     },
     "switch": {

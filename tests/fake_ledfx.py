@@ -126,6 +126,7 @@ class FakeLedFx:
             "latest": None,
             "installation": "docker",
         }
+        self.now_playing: Json = {"track": None}
         self.config: Json = {"global_brightness": 1}
         self.audio: Json = {
             "items": [
@@ -310,6 +311,7 @@ class FakeLedFx:
             "audio/devices": self.audio,
             "system/update": self.update,
             "config": self.config,
+            "now-playing": self.now_playing,
             "integrations": self.integrations,
             "clients": list(self.clients.values()),
         }

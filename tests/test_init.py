@@ -234,6 +234,7 @@ async def test_diagnostics_have_no_secret(
     set_up: SetUp,
 ) -> None:
     ledfx.token = TOKEN
+    ledfx.now_playing["track"] = {"title": "A song", "is_playing": True}
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_TOKEN: TOKEN, CONF_APP: "local_ledfx"}
     )
@@ -247,7 +248,8 @@ async def test_diagnostics_have_no_secret(
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diagnostics["ledfx"]["system"]["version"] == "3.0.0"
     text = str(diagnostics)
-    for private in (TOKEN, entry.data[CONF_HOST], "192.0.2.7", "localhost", address):
+    known = (TOKEN, entry.data[CONF_HOST], "192.0.2.7", "localhost", address, "A song")
+    for private in known:
         assert private not in text
 
 

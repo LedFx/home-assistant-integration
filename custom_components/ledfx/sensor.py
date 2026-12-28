@@ -1,11 +1,14 @@
-"""What LedFx shows."""
+"""What LedFx shows, and what it hears."""
 
+from collections.abc import Mapping
 from typing import override
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import MAX_LENGTH_STATE_STATE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import Track
 from .coordinator import LedFxConfigEntry, LedFxCoordinator
 from .entity import LedFxEntity
 from .helpers import unique_names
@@ -18,8 +21,13 @@ async def async_setup_entry(
     entry: LedFxConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the sensor."""
-    async_add_entities([LedFxSceneThatShows(entry.runtime_data)])
+    """Add the sensors."""
+    async_add_entities(
+        [
+            LedFxSceneThatShows(entry.runtime_data),
+            LedFxSong(entry.runtime_data, "song"),
+        ]
+    )
 
 
 class LedFxSceneThatShows(LedFxEntity, SensorEntity):
@@ -71,3 +79,29 @@ class LedFxSceneThatShows(LedFxEntity, SensorEntity):
         if self._last is None or self.coordinator.data.system["lights_off"]:
             return None
         return self._names().get(self._last)
+
+
+class LedFxSong(LedFxEntity, SensorEntity):
+    """The song that plays, if a player tells LedFx."""
+
+    _attr_translation_key = "song"
+
+    def _track(self) -> Track | None:
+        track = self.coordinator.data.track
+        return None if track is None or track["is_playing"] is False else track
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        track = self._track()
+        title = track["title"] if track else None
+        return title[:MAX_LENGTH_STATE_STATE] if title else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> Mapping[str, str | None]:
+        track = self._track()
+        return {
+            "artist": track["artist"] if track else None,
+            "album": track["album"] if track else None,
+        }

@@ -85,6 +85,7 @@ LedFx itself is a device too:
 | Pause playlist | On, the playlist stays at its scene. Unavailable while none plays |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
+| Song | The title of the song that plays, with artist and album as attributes. LedFx has to know it from [a player or a server](https://docs.ledfx.app/en/latest/settings/now_playing.html), such as Music Assistant or Spotify |
 | Update | Whether there is a newer LedFx, with what is new in it. LedFx asks GitHub for that only if you turned on **Check for updates** in its settings. Until then this is unknown, and Home Assistant never makes it ask. If LedFx is an app of this Home Assistant, the app has an update entity of its own, and this one isn't there |
 
 A light, scene or preset that you add, rename or delete in LedFx changes here too, at
@@ -344,6 +345,22 @@ automation:
 
 End the playlist before you turn the lights off, as here. Its next scene would light them
 again.
+
+Start a scene for an artist:
+
+```yaml
+automation:
+  - alias: Daft Punk
+    triggers:
+      - trigger: state
+        entity_id: sensor.ledfx_song
+        attribute: artist
+        to: "Daft Punk"
+    actions:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.ledfx_party
+```
 
 Dim everything at ten in the evening, also what starts later, and end that in the morning:
 
