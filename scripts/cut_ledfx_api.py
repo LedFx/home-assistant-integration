@@ -16,7 +16,7 @@ HERE = Path(__file__).parent
 CUT = HERE.parent / "tests" / "ledfx-api.json"
 # Of the unions: the effects, and the kinds of schemas, that the tests don't use.
 NOT_USED = re.compile(
-    r"Effect(Config|State)_(?!(rainbow|single_color|plasma2d)$)"
+    r"Effect(Config|State)_(?!(rainbow|single_color|plasma2d|blender)$)"
     r"|(Device|Integration|Hub|AudioServer|NowPlaying|Config)Schema$"
 )
 OPERATIONS = {

@@ -48,6 +48,7 @@ class Effect(TypedDict):
 
     type: str
     config: JsonObjectType
+    parts: NotRequired[dict[str, JsonObjectType | None]]  # what a Blender mixes
 
 
 class VirtualConfig(TypedDict):
@@ -67,7 +68,7 @@ class Virtual(TypedDict):
     effect: Effect | None
     last_effect_id: str | None
     matching_preset_id: str | None
-    blender_helper: bool  # without LEDs, only there for the Blender of another one
+    blender_helper: bool  # without LEDs, only there for another one's Blender to show
 
 
 class Preset(TypedDict):
@@ -445,12 +446,18 @@ class LedFxClient:
         effect_type: str,
         config: JsonObjectType | None = None,
         *,
+        parts: JsonObjectType | None = None,
         restore_after_s: float | None = None,
     ) -> None:
-        """Start an effect. Without a config, the light's last one for it counts."""
+        """Start an effect. Without a config, the light's last one for it counts.
+
+        So do its parts: the effects that a Blender mixes.
+        """
         body: JsonObjectType = {"type": effect_type}
         if config is not None:
             body["config"] = config
+        if parts is not None:
+            body["parts"] = parts
         if restore_after_s is not None:
             body["restore_after_s"] = restore_after_s
         await self._send("PUT", f"api/v2/virtuals/{virtual_id}/effect", body)

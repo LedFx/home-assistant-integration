@@ -204,10 +204,13 @@ class LedFxLight(LedFxLightEntity, LightEntity):
                         self.virtual_id, effect_type, chosen["id"]
                     )
                 else:
+                    # LedFx's own presets of a Blender have no parts. The light's stay.
+                    parts = chosen["effect"].get("parts") or {}
                     await client.start_effect(
                         self.virtual_id,
                         effect_type,
                         chosen["effect"]["config"] | (settings or {}),
+                        parts=dict(parts) if any(parts.values()) else None,
                         restore_after_s=restore_after,
                     )
             elif effect is None and settings is not None and restore_after is None:

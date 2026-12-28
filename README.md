@@ -62,10 +62,14 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 | Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
 
-The helpers of a Blender aren't there: lights without LEDs that the effect Blender of another
-light uses as its mask, foreground or background. A light that becomes one goes from Home
-Assistant. Once no Blender uses it, it comes back with the same entity ID. A helper that
-LedFx's classic page made stays away until you change its name or its icon in LedFx.
+A light with the effect Blender is one light, with the three effects that it mixes. Choose
+them on LedFx's page: until it has all three, the light stays dark. Save them there as a
+preset, and Home Assistant can start that mix.
+
+A light without LEDs that a Blender shows as **Another light** isn't there. Once no Blender
+shows it, it comes back with the same entity ID. The page of LedFx 2 made such lights for each
+Blender, such as `wall-mask`. The update to LedFx 3 removes them. If it kept one, that one
+stays away until you change its name or its icon in LedFx.
 
 LedFx itself is a device too:
 
@@ -96,8 +100,8 @@ It starts an effect with settings of your choice, or changes the one that runs.
 | Field | What it does |
 |---|---|
 | `effect` | The name of the effect, as in the light's list. Without it, the effect that runs goes on |
-| `preset` | The name of a preset of that effect |
-| `settings` | Settings of the effect, as LedFx's API names them. They come on top of the preset |
+| `preset` | The name of a preset of that effect. One of a Blender brings the three effects that it mixes |
+| `settings` | Settings of the effect, as LedFx's API names them. They come on top of the preset. The three effects of a Blender aren't settings: use a preset for them |
 | `restore_after` | After how many seconds the light goes back to what it showed before |
 
 LedFx says what is wrong with a setting, and the action fails with that message.
