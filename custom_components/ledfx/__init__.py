@@ -22,7 +22,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_APP, DEFAULT_PORT, DOMAIN, LOGGER
 from .coordinator import LedFxConfigEntry, LedFxCoordinator
-from .entity import light_identifier
+from .entity import light_connections, light_identifier
 from .helpers import async_create_client
 from .services import async_setup_services
 
@@ -104,7 +104,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: LedFxConfigEntry) -> N
 
 @callback
 def _update_devices(hass: HomeAssistant, entry: LedFxConfigEntry) -> None:
-    """Follow the version of LedFx, and the names and deletions of its lights."""
+    """Follow the version of LedFx, and its lights: names, hardware and deletions."""
     coordinator = entry.runtime_data
     registry = dr.async_get(hass)
     hub = registry.async_get_or_create(
@@ -121,20 +121,29 @@ def _update_devices(hass: HomeAssistant, entry: LedFxConfigEntry) -> None:
         ),
     )
     coordinator.hub_device_id = hub.id
-    names = {
-        (DOMAIN, light_identifier(coordinator, virtual_id)): virtual["name"]
-        for virtual_id, virtual in coordinator.data.virtuals.items()
+    virtual_ids = {
+        (DOMAIN, light_identifier(coordinator, virtual_id)): virtual_id
+        for virtual_id in coordinator.data.virtuals
     }
+    connect: dict[str, set[tuple[str, str]]] = {}
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
         if device.id == hub.id:
             continue
-        name = next(
-            (names[known] for known in device.identifiers if known in names), None
-        )
-        if name is None:
+        known = virtual_ids.keys() & device.identifiers
+        if not known:
             registry.async_remove_device(device.id)
-        elif name != device.name:
+            continue
+        virtual_id = virtual_ids[known.pop()]
+        name = coordinator.data.virtuals[virtual_id]["name"]
+        if name != device.name:
             registry.async_update_device(device.id, name=name)
+        connections = light_connections(coordinator, virtual_id)
+        if connections != device.connections:
+            registry.async_update_device(device.id, new_connections=set())
+            connect[device.id] = connections
+    # Only now, as an address can go from one light to another, and none has it twice.
+    for device_id, connections in connect.items():
+        registry.async_update_device(device_id, new_connections=connections)
 
 
 @callback

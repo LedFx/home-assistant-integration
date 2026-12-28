@@ -217,6 +217,7 @@ def _plain(hint: Any) -> object:
 # What the integration reads, by what it asks for.
 READS: list[tuple[str, str, Any]] = [
     ("GET", "system", client.System),
+    ("GET", "devices", list[client.Device]),
     ("GET", "virtuals", list[client.Virtual]),
     ("GET", "virtuals/an-id", client.Virtual),
     ("GET", "scenes", list[client.Scene]),

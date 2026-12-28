@@ -133,10 +133,13 @@ Which one to take for a doorbell or an alarm:
 ### The same light twice
 
 If Home Assistant also has the WLED itself, there are two lights: that of WLED controls the
-WLED, and that of LedFx what LedFx plays there. Home Assistant makes the entity IDs, and the
-second of two with the same name gets `_2`, such as `light.boombox_2`. For a clearer one, open
-the device of LedFx's light, rename it, such as to "Boombox music", and choose **Recreate
-entity IDs** in its menu. Automations that use the old ID need the new one then.
+WLED, and that of LedFx what LedFx plays there. The pages of the two devices show each other
+under **Linked devices**, if LedFx is newer than 3.0.0rc1.
+
+Home Assistant makes the entity IDs, and the second of two with the same name gets `_2`, such
+as `light.boombox_2`. For a clearer one, open the device of LedFx's light, rename it, such as
+to "Boombox music", and choose **Recreate entity IDs** in its menu. Automations that use the
+old ID need the new one then.
 
 ### Give the lights to another program
 

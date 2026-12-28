@@ -10,6 +10,7 @@ from typing import Final, override
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -18,6 +19,7 @@ from homeassistant.helpers.update_coordinator import (
 from .api import (
     Audio,
     Changes,
+    Device,
     EffectType,
     LedFxAuthError,
     LedFxClient,
@@ -44,6 +46,7 @@ _RESOURCES: Final = frozenset(
     {
         "audio_device",
         "color",
+        "device",
         "effect",
         "integration",
         "playlist",
@@ -66,6 +69,7 @@ class LedFxData:
 
     system: System
     virtuals: dict[str, Virtual]  # without the helpers of a Blender
+    mac_addresses: dict[str, str]  # of what a virtual is all of, by its id
     scenes: dict[str, Scene]
     playlists: dict[str, Playlist]
     player: PlaylistPlayer
@@ -82,6 +86,21 @@ def _lights(virtuals: Iterable[Virtual]) -> dict[str, Virtual]:
     return {
         virtual["id"]: virtual for virtual in virtuals if not virtual["blender_helper"]
     }
+
+
+def _mac_addresses(devices: Iterable[Device]) -> dict[str, str]:
+    """Return them by the virtuals, each only once.
+
+    LedFx can have two devices for one WLED. With the same address, Home Assistant
+    would take their two lights for one.
+    """
+    virtual_ids = {
+        format_mac(address): virtual_id
+        for device in devices
+        if (virtual_id := device.get("own_virtual_id"))
+        and (address := device.get("mac_address"))
+    }
+    return {virtual_id: address for address, virtual_id in virtual_ids.items()}
 
 
 def _running(virtuals: Iterable[Virtual]) -> set[str]:
@@ -150,16 +169,18 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             self.client.audio(),
         )
         # Apart, as the types of gather end at six.
-        playlists, player, update, mqtt_ids = await asyncio.gather(
+        playlists, player, update, mqtt_ids, devices = await asyncio.gather(
             self.client.playlists(),
             self.client.playlist_player(),
             self.client.update(),
             self.client.mqtt_ids(),
+            self.client.devices(),
         )
         lights = _lights(virtuals)
         return LedFxData(
             system=system,
             virtuals=lights,
+            mac_addresses=_mac_addresses(devices),
             scenes={scene["id"]: scene for scene in scenes},
             playlists={playlist["id"]: playlist for playlist in playlists},
             player=player,
@@ -220,6 +241,10 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             colors = await self.client.colors()
             data = replace(
                 data, colors={color["id"]: color["value"] for color in colors}
+            )
+        if "device" in changed:
+            data = replace(
+                data, mac_addresses=_mac_addresses(await self.client.devices())
             )
         if "audio_device" in changed:
             data = replace(data, audio=await self.client.audio())

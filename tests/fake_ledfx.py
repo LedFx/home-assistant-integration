@@ -83,6 +83,11 @@ class FakeLedFx:
             "last_effect_id": "rainbow",
             "matching_preset_id": "reset",
         }
+        self.devices: list[Json] = [
+            {"id": "dev_shelf", "type": "wled", "own_virtual_id": SHELF},
+            {"id": "dev_matrix", "type": "wled", "own_virtual_id": MATRIX},
+            {"id": "dev_broken", "type": "wled"},  # LedFx could not load it
+        ]
         self.scenes: Json = {PARTY: {"id": PARTY, "name": "Party", "active": False}}
         self.not_set: list[Json] = []
         self.playlists: Json = {
@@ -295,6 +300,7 @@ class FakeLedFx:
                 return web.json_response(self.effect_types, headers={"ETag": tag})
         lists: Json = {
             "system": self.system,
+            "devices": self.devices,
             "virtuals": list(self.virtuals.values()),
             "scenes": list(self.scenes.values()),
             "playlists": list(self.playlists.values()),

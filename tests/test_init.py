@@ -237,11 +237,17 @@ async def test_diagnostics_have_no_secret(
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_TOKEN: TOKEN, CONF_APP: "local_ledfx"}
     )
+    address = "aa:bb:cc:dd:ee:ff"
+    ledfx.devices[0]["mac_address"] = address
     await set_up(entry)
+    [shelf] = dr.async_get(hass).async_get_devices(
+        connections={(dr.CONNECTION_NETWORK_MAC, address)}
+    )
+    assert shelf.name == "Shelf"  # linked from the start
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diagnostics["ledfx"]["system"]["version"] == "3.0.0"
     text = str(diagnostics)
-    for private in (TOKEN, entry.data[CONF_HOST], "192.0.2.7", "localhost"):
+    for private in (TOKEN, entry.data[CONF_HOST], "192.0.2.7", "localhost", address):
         assert private not in text
 
 
