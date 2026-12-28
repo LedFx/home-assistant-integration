@@ -14,15 +14,17 @@ from typing import Any
 
 HERE = Path(__file__).parent
 CUT = HERE.parent / "tests" / "ledfx-api.json"
-# Of the unions: the effects, and the kinds of schemas, that the tests don't use.
+# Of the unions: the effects, devices and kinds of schemas that the tests don't use.
 NOT_USED = re.compile(
     r"Effect(Config|State)_(?!(rainbow|single_color|plasma2d|blender)$)"
+    r"|Device_(?!wled$)"
     r"|(Device|Integration|Hub|AudioServer|NowPlaying|Config)Schema$"
 )
 OPERATIONS = {
     "/api/v2/system": ["get", "patch"],
     "/api/v2/system/update": ["get"],
     "/api/v2/config": ["patch"],
+    "/api/v2/devices": ["get"],
     "/api/v2/virtuals": ["get"],
     "/api/v2/virtuals/{virtual_id}": ["get", "patch"],
     "/api/v2/virtuals/{virtual_id}/effect": ["put", "patch"],

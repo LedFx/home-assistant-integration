@@ -54,6 +54,43 @@ async def test_devices(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert devices["Shelf"].via_device_id == devices["LedFx"].id
 
 
+async def test_lights_are_linked_to_the_same_hardware(
+    hass: HomeAssistant, ledfx: FakeLedFx, loaded: MockConfigEntry, wait_for: Wait
+) -> None:
+    registry = dr.async_get(hass)
+    other = MockConfigEntry(domain="wled")
+    other.add_to_hass(hass)
+    connections = {(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")}
+    wled = registry.async_get_or_create(
+        config_entry_id=other.entry_id, connections=connections, name="Shelf"
+    )
+
+    def linked() -> set[str | None]:
+        return {
+            device.name
+            for device in registry.async_get_devices(connections=connections)
+            if device.id != wled.id
+        }
+
+    async def say(shelf: str | None, matrix: str | None) -> None:
+        for device, address in zip(ledfx.devices[:2], (shelf, matrix), strict=True):
+            device["mac_address"] = address
+        await ledfx.tell("device")
+
+    assert linked() == set()  # 3.0.0rc1 doesn't say the address
+    await say("AA:BB:CC:DD:EE:FF", None)
+    await wait_for(lambda: linked() == {"Shelf"})
+    await say(None, "aa:bb:cc:dd:ee:ff")  # from one light to the other
+    await wait_for(lambda: linked() == {"Matrix"})
+    await say("aa:bb:cc:dd:ee:ff", "aa:bb:cc:dd:ee:ff")  # two devices for one WLED
+    await ledfx.tell("virtual")
+    await wait_for(lambda: len(linked()) == 1)
+    await say(None, None)
+    await wait_for(lambda: linked() == set())
+    names = dr.async_entries_for_config_entry(registry, loaded.entry_id)
+    assert {device.name for device in names} == {"LedFx", "Shelf", "Matrix"}
+
+
 async def test_preset(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
     assert value(hass, "select.shelf_preset") == "reset"
     # A light without an effect has no presets.

@@ -71,6 +71,14 @@ class Virtual(TypedDict):
     blender_helper: bool  # without LEDs, only there for another one's Blender to show
 
 
+class Device(TypedDict):
+    """What LedFx sends to, such as a WLED."""
+
+    # The light that is all of it. Missing for a device that LedFx could not load.
+    own_virtual_id: NotRequired[str | None]
+    mac_address: NotRequired[str | None]  # 3.0.0rc1 didn't say it
+
+
 class Preset(TypedDict):
     """Stored settings of an effect type."""
 
@@ -414,6 +422,11 @@ class LedFxClient:
                 ]
                 self._effect_types_tag = response.headers.get("ETag")
         return self._effect_types
+
+    async def devices(self) -> list[Device]:
+        """Read what LedFx sends to."""
+        devices: list[Device] = await self._get("api/v2/devices")
+        return devices
 
     async def colors(self) -> list[Color]:
         """Read the colors that a setting can name by their id."""

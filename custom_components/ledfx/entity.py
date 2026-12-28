@@ -5,7 +5,7 @@ from typing import override
 
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -62,6 +62,7 @@ class LedFxLightEntity(LedFxEntity):
         self.virtual_id = virtual_id
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, light_identifier(coordinator, virtual_id))},
+            connections=light_connections(coordinator, virtual_id),
             manufacturer="LedFx",
             model="Light",
             name=self.virtual["name"],
@@ -84,6 +85,14 @@ class LedFxLightEntity(LedFxEntity):
 def light_identifier(coordinator: LedFxCoordinator, virtual_id: str) -> str:
     """Return what the device registry knows a light by."""
     return f"{coordinator.config_entry.unique_id}_{virtual_id}"
+
+
+def light_connections(
+    coordinator: LedFxCoordinator, virtual_id: str
+) -> set[tuple[str, str]]:
+    """Return what links a light to the same hardware in other integrations."""
+    address = coordinator.data.mac_addresses.get(virtual_id)
+    return {(CONNECTION_NETWORK_MAC, address)} if address else set()
 
 
 @callback

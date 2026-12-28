@@ -78,6 +78,35 @@
     }
    }
   },
+  "/api/v2/devices": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "anyOf": [
+           {
+            "oneOf": [
+             {
+              "$ref": "#/components/schemas/Device_wled"
+             }
+            ]
+           },
+           {
+            "$ref": "#/components/schemas/DeviceNotLoaded"
+           }
+          ]
+         },
+         "type": "array"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/virtuals": {
    "get": {
     "responses": {
@@ -1344,6 +1373,238 @@
     ],
     "type": "object"
    },
+   "DeviceBase": {
+    "properties": {
+     "active_virtual_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "available": {
+      "const": true,
+      "type": "boolean"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "contact": {
+      "enum": [
+       "answered",
+       "no_answer",
+       "unknown"
+      ],
+      "type": "string"
+     },
+     "frame_rate": {
+      "type": "integer"
+     },
+     "hub_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "online": {
+      "type": "boolean"
+     },
+     "own_virtual_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "pixel_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "secrets_set": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "trouble": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Trouble"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "virtual_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "available",
+     "hub_id",
+     "online",
+     "contact",
+     "trouble",
+     "address",
+     "pixel_count",
+     "rows",
+     "columns",
+     "frame_rate",
+     "virtual_ids",
+     "active_virtual_ids",
+     "own_virtual_id",
+     "secrets_set"
+    ],
+    "type": "object"
+   },
+   "DeviceConfigView_wled": {
+    "properties": {
+     "center_offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "create_segments": {
+      "default": false,
+      "type": "boolean"
+     },
+     "icon_name": {
+      "default": "wled",
+      "type": "string"
+     },
+     "ip_address": {
+      "minLength": 1,
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "refresh_rate": {
+      "default": 60,
+      "type": "integer"
+     },
+     "sync_mode": {
+      "default": "DDP",
+      "enum": [
+       "DDP",
+       "UDP",
+       "E131"
+      ],
+      "type": "string"
+     },
+     "timeout": {
+      "default": 1,
+      "maximum": 255,
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "ip_address"
+    ],
+    "type": "object"
+   },
+   "DeviceNotLoaded": {
+    "properties": {
+     "available": {
+      "const": false,
+      "type": "boolean"
+     },
+     "hub_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "type": "string"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageKey"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "type",
+     "available",
+     "hub_id",
+     "reason",
+     "message"
+    ],
+    "type": "object"
+   },
    "DevicePart": {
     "properties": {
      "device_id": {
@@ -1363,6 +1624,27 @@
     "required": [
      "device_id",
      "part"
+    ],
+    "type": "object"
+   },
+   "Device_wled": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/DeviceBase"
+     }
+    ],
+    "properties": {
+     "config": {
+      "$ref": "#/components/schemas/DeviceConfigView_wled"
+     },
+     "type": {
+      "const": "wled",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
     ],
     "type": "object"
    },

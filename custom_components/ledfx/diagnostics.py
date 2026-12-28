@@ -10,7 +10,14 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_CA_CERTIFICATE
 from .coordinator import LedFxConfigEntry
 
-_PRIVATE: Final = {CONF_CA_CERTIFICATE, CONF_HOST, CONF_TOKEN, "hosts", "url"}
+_PRIVATE: Final = {
+    CONF_CA_CERTIFICATE,
+    CONF_HOST,
+    CONF_TOKEN,
+    "hosts",
+    "mac_addresses",
+    "url",
+}
 
 
 def _without_urls(value: Any) -> Any:
