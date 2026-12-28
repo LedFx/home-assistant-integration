@@ -43,6 +43,12 @@ class System(TypedDict):
     config_error: str | None  # why LedFx is in safe mode
 
 
+class Config(TypedDict):
+    """The settings of LedFx itself, as far as they matter here."""
+
+    global_brightness: NotRequired[float]  # only there if somebody asks for it
+
+
 class Effect(TypedDict):
     """The effect that a light runs, or that a preset starts."""
 
@@ -356,6 +362,11 @@ class LedFxClient:
             raise LedFxUnreachableError("Not a LedFx")
         return str(info["version"])
 
+    async def brightness(self) -> float:
+        """Read how bright all lights are: 1 is as bright as each one is set to."""
+        config: Config = await self._get("api/v2/config", key="global_brightness")
+        return config["global_brightness"]
+
     async def update(self) -> Update:
         """Read what LedFx knows of a newer one, without making it look."""
         update: Update = await self._get("api/v2/system/update")
@@ -543,6 +554,10 @@ class LedFxClient:
         """Stop sending to the lights, or go on. What they run goes on."""
         await self._send("PATCH", "api/v2/system", {"sending_paused": paused})
 
+    async def set_brightness(self, brightness: float) -> None:
+        """Set how bright all lights are, on top of what each one is set to."""
+        await self._send("PATCH", "api/v2/config", {"global_brightness": brightness})
+
     async def choose_audio_input(self, input_id: str) -> None:
         """Listen to an input."""
         await self._send(
@@ -591,8 +606,8 @@ class LedFxClient:
             raise LedFxUnreachableError(_reason(error)) from error
 
     # The answers are JSON of LedFx's own shapes, which the callers name.
-    async def _get(self, path: str) -> Any:
-        async with self._request("GET", path) as response:
+    async def _get(self, path: str, **query: str) -> Any:
+        async with self._request("GET", path, query=query) as response:
             return await response.json()
 
     async def _send(
@@ -612,6 +627,7 @@ class LedFxClient:
         method: str,
         path: str,
         *,
+        query: dict[str, str] | None = None,
         body: JsonObjectType | None = None,
         headers: dict[str, str] | None = None,
     ) -> AsyncIterator[ClientResponse]:
@@ -619,6 +635,7 @@ class LedFxClient:
             async with self._session.request(
                 method,
                 self.url / path,
+                params=query,
                 json=body,
                 headers=self._headers | (headers or {}),
                 ssl=self._ssl,

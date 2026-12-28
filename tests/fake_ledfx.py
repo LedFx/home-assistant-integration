@@ -126,6 +126,7 @@ class FakeLedFx:
             "latest": None,
             "installation": "docker",
         }
+        self.config: Json = {"global_brightness": 1}
         self.audio: Json = {
             "items": [
                 {"id": "inp_f97d96871c", "name": "Microphone"},
@@ -308,6 +309,7 @@ class FakeLedFx:
             "colors": self.colors,
             "audio/devices": self.audio,
             "system/update": self.update,
+            "config": self.config,
             "integrations": self.integrations,
             "clients": list(self.clients.values()),
         }
@@ -319,7 +321,9 @@ class FakeLedFx:
                 self.system |= body
                 return web.json_response(self.system)
             case "PATCH", ["config"]:
-                self.audio["chosen_id"] = body["audio"]["audio_device_id"]
+                self.config |= body
+                if sound_input := body.get("audio"):
+                    self.audio["chosen_id"] = sound_input["audio_device_id"]
                 return web.json_response({})
             case "PATCH", ["virtuals", virtual_id]:
                 virtual = self.virtuals[virtual_id]

@@ -54,6 +54,19 @@
    }
   },
   "/api/v2/config": {
+   "get": {
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Config"
+        }
+       }
+      }
+     }
+    }
+   },
    "patch": {
     "responses": {
      "200": {

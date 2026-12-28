@@ -151,6 +151,7 @@ class RealLedFx:
         """Delete what an earlier test left."""
         as_after_a_start = {"lights_off": False, "sending_paused": False}
         await self.ask("PATCH", "system", as_after_a_start)
+        await self.ask("PATCH", "config", {"global_brightness": 1})
         for kind in ("integrations", "playlists", "scenes", "devices", "virtuals"):
             for each in await self.ask("GET", kind):
                 # A virtual goes with its device.

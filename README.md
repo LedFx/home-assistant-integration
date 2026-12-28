@@ -78,6 +78,7 @@ LedFx itself is a device too:
 | Scenes | One for each scene of LedFx |
 | Scene | The scene that the lights show, whoever started it: Home Assistant, LedFx's page or a playlist. It is unknown while they show something else. Of several at once, it is the one that came last |
 | All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
+| Brightness of all lights | At 50 %, each is half as bright as it is set to. It switches no light on, and LedFx saves it |
 | Send to the lights | Off, LedFx sends no more pictures, so that another program can have the lights. See [below](#give-the-lights-to-another-program) |
 | Playlist | Starts one of LedFx's playlists, and shows which one plays. **No playlist** ends it, and the lights stay as they are |
 | Next scene, Previous scene | Another scene of the playlist. Unavailable while none plays |
@@ -344,6 +345,32 @@ automation:
 End the playlist before you turn the lights off, as here. Its next scene would light them
 again.
 
+Dim everything at ten in the evening, also what starts later, and end that in the morning:
+
+```yaml
+automation:
+  - alias: Dim LedFx at night
+    triggers:
+      - trigger: time
+        at: "22:00:00"
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.ledfx_brightness_of_all_lights
+        data:
+          value: 30
+  - alias: LedFx as bright as before
+    triggers:
+      - trigger: time
+        at: "08:00:00"
+    actions:
+      - action: number.set_value
+        target:
+          entity_id: number.ledfx_brightness_of_all_lights
+        data:
+          value: 100
+```
+
 Tell somebody that a newer LedFx is out:
 
 ```yaml
@@ -409,7 +436,8 @@ of connected clients has it as "Home Assistant" with a few characters after it.
 ## What it doesn't do
 
 - It doesn't find a LedFx on another computer by itself. You enter its address.
-- It doesn't add lights to LedFx or change its settings. LedFx's own page does.
+- It doesn't add lights to LedFx, and of LedFx's settings it changes only the sound input
+  and the brightness of all lights. LedFx's own page does the rest.
 - A login with a user name and a password in front of LedFx doesn't work, only a token.
 - Effects have no settings as entities. Use the action, or make a preset in LedFx.
 - While another effect than Single Color runs, the light shows no color.

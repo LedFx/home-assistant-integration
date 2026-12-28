@@ -101,6 +101,14 @@ async def test_all_lights_off(ledfx: RealLedFx, shows: Shows, wait_for: Wait) ->
     assert shows(SHELF).state == STATE_OFF
 
 
+async def test_brightness_of_all_lights(
+    ledfx: RealLedFx, shows: Shows, wait_for: Wait
+) -> None:
+    assert shows("number.ledfx_brightness_of_all_lights").state == "100"
+    await ledfx.ask("PATCH", "config", {"global_brightness": 0.25})
+    await wait_for(lambda: shows("number.ledfx_brightness_of_all_lights").state == "25")
+
+
 async def test_sending_is_paused(
     ledfx: RealLedFx, shows: Shows, wait_for: Wait
 ) -> None:

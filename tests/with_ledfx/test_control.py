@@ -164,6 +164,22 @@ async def test_all_lights(
     await wait_for(lambda: shows(SHELF).state == STATE_ON)
 
 
+async def test_brightness_of_all_lights(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
+) -> None:
+    await ledfx.run(lights.shelf, "single_color", color="white")
+    await act(
+        hass, "number.set_value", "number.ledfx_brightness_of_all_lights", value=40
+    )
+    assert (await ledfx.ask("GET", "config"))["global_brightness"] == 0.4
+    assert shows("number.ledfx_brightness_of_all_lights").state == "40"
+    async with asyncio.timeout(5):
+        while await ledfx.color_shown(lights.shelf) != (102, 102, 102):
+            await asyncio.sleep(0.02)
+    assert shows(SHELF).attributes["brightness"] == 255
+    assert shows(MATRIX).state == STATE_OFF
+
+
 async def test_send_to_the_lights(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows
 ) -> None:
