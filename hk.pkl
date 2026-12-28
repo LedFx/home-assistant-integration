@@ -1,0 +1,4 @@
+amends "hk:/git/github.com/LedFx/.github@837e0ca47825300cbad8c1bf6a15e634fa450e33/hk/base.pkl"
+
+// test.yml runs ruff with Home Assistant installed, and nothing locks it.
+skip_steps = List("ruff-check", "ruff-format")
