@@ -443,6 +443,10 @@ What comes after goes to pytest, such as `scripts/try-ledfx ~/dev/LedFx -k prese
 what a light does belongs in `tests/with_ledfx`. In `tests/with_home_assistant` is only what
 needs a whole Home Assistant: its forms and texts, restarts, and MQTT.
 
+CI also runs the [checks that LedFx's repositories share](https://github.com/LedFx/.github#checks),
+such as zizmor's of the workflows. With [mise](https://mise.jdx.dev), `mise run check`
+runs them here.
+
 To release a version, such as 1.2.0:
 
 1. Set `"version": "1.2.0"` in `custom_components/ledfx/manifest.json`, on `main`.

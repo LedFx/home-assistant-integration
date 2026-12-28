@@ -1,0 +1,3 @@
+# zizmor's configuration. Any finding fails the check (hk.pkl). An exception is one
+# rule for one file, with its reason. Two are in test.yml, beside their lines.
+rules: {}
