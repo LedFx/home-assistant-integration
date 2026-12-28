@@ -9,6 +9,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from .api import Virtual
 from .const import DOMAIN
@@ -79,6 +80,16 @@ class LedFxLightEntity(LedFxEntity):
         # Else the light is gone, or a Blender's helper now, and this goes too.
         if self.virtual_id in self.coordinator.data.virtuals:
             super()._handle_coordinator_update()
+
+
+def object_id_of(virtual: Virtual) -> str:
+    """Return how a new entity ID names a light.
+
+    The lights themselves often have one of the same name, from an integration of
+    their own. Without "ledfx", ours would only get a number.
+    """
+    name = slugify(virtual["name"])
+    return name if name.startswith("ledfx") else f"ledfx_{name}"
 
 
 def light_identifier(coordinator: LedFxCoordinator, virtual_id: str) -> str:

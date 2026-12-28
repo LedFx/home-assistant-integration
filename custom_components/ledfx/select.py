@@ -2,14 +2,14 @@
 
 from typing import TYPE_CHECKING, Final, override
 
-from homeassistant.components.select import SelectEntity
+from homeassistant.components.select import DOMAIN as SELECT_DOMAIN, SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import Preset
 from .coordinator import LedFxConfigEntry, LedFxCoordinator
-from .entity import LedFxEntity, LedFxLightEntity, async_follow
+from .entity import LedFxEntity, LedFxLightEntity, async_follow, object_id_of
 from .helpers import errors_for_people, id_of_name, unique_names
 
 PARALLEL_UPDATES = 0
@@ -46,6 +46,7 @@ class LedFxPreset(LedFxLightEntity, SelectEntity):
     def __init__(self, coordinator: LedFxCoordinator, virtual_id: str) -> None:
         """Set up the select."""
         super().__init__(coordinator, virtual_id, f"{virtual_id}_preset")
+        self.entity_id = f"{SELECT_DOMAIN}.{object_id_of(self.virtual)}_preset"
 
     def _presets(self) -> list[Preset]:
         effect = self.virtual["effect"]

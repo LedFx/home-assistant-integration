@@ -4,9 +4,9 @@
 > want to try it now. It needs LedFx 3.0.0rc1 or newer. Make a backup of Home Assistant
 > first. The next candidates and 1.0.0 then come as updates.
 >
-> Nobody has tried `ledfx.flash` and **Send to the lights** on real LEDs yet. Tell us how it
-> goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), also when everything
-> works.
+> Tell us how it goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), also when
+> everything works. Nobody has tried yet to
+> [give the lights to another program](#give-the-lights-to-another-program).
 
 [LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
 integration brings its lights, effects and scenes to Home Assistant, so that your
@@ -61,6 +61,10 @@ Each light of LedFx (each of its virtuals) is a device with two entities:
 |---|---|
 | Light | On and off, brightness, and the effect. A color starts the effect Single Color |
 | Preset | The preset of the effect that runs |
+
+The light of a WLED named Boombox is `light.ledfx_boombox`. If Home Assistant also has that WLED
+itself, its `light.boombox` is another light: it controls the WLED, and the one of LedFx what
+LedFx plays there. Whoever set up 1.0.0rc1 keeps the entity IDs from then.
 
 A light with the effect Blender is one light, with the three effects that it mixes. Choose
 them on LedFx's page: until it has all three, the light stays dark. Save them there as a
@@ -179,7 +183,7 @@ automation:
     actions:
       - action: ledfx.set_effect
         target:
-          entity_id: light.shelf
+          entity_id: light.ledfx_shelf
         data:
           effect: Single Color
           settings:
@@ -200,7 +204,7 @@ automation:
     actions:
       - action: ledfx.set_effect
         target:
-          entity_id: light.shelf
+          entity_id: light.ledfx_shelf
         data:
           effect: Single Color
           settings:
@@ -214,7 +218,7 @@ automation:
     actions:
       - action: ledfx.restore_effect
         target:
-          entity_id: light.shelf
+          entity_id: light.ledfx_shelf
 ```
 
 Flash three times when the washing machine is done, without a break in the effect:
@@ -233,8 +237,8 @@ automation:
             - action: ledfx.flash
               target:
                 entity_id:
-                  - light.shelf
-                  - light.desk
+                  - light.ledfx_shelf
+                  - light.ledfx_desk
               data:
                 color: [0, 80, 255]
             - delay: 1.5
@@ -264,8 +268,8 @@ automation:
       - action: light.turn_off
         target:
           entity_id:
-            - light.shelf
-            - light.desk
+            - light.ledfx_shelf
+            - light.ledfx_desk
 ```
 
 The second one turns off the lights themselves, not **All lights**, so that the doorbell
@@ -327,7 +331,7 @@ automation:
           option: "none"
       - action: light.turn_off
         target:
-          entity_id: light.shelf
+          entity_id: light.ledfx_shelf
 ```
 
 End the playlist before you turn the lights off, as here. Its next scene would light them
@@ -379,8 +383,7 @@ presets and scenes are in LedFx and stay.
 
 What is different in your dashboards and automations:
 
-- **All entities are new.** If another integration has a light of the same name, such as
-  WLED, the one of LedFx gets `_2` at its end: `light.boombox_2`.
+- **All entities are new,** such as `light.ledfx_boombox`.
 - **Presets aren't in the list of effects any more.** In place of `rain - ripples` there, choose
   the preset in the light's select, or start both with
   [`ledfx.set_effect`](#the-action-ledfxset_effect).

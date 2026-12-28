@@ -14,8 +14,8 @@ from custom_components.ledfx.const import DOMAIN
 from .conftest import Wait
 from .fake_ledfx import MATRIX, PARTS, SHELF, FakeLedFx
 
-SHELF_LIGHT = "light.shelf"
-MATRIX_LIGHT = "light.matrix"
+SHELF_LIGHT = "light.ledfx_shelf"
+MATRIX_LIGHT = "light.ledfx_matrix"
 
 pytestmark = pytest.mark.usefixtures("loaded")
 
