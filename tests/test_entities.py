@@ -32,7 +32,9 @@ async def test_which_entities_there_are(
         "scene.ledfx_party": f"{LEDFX_ID}_{PARTY}",
         "select.ledfx_playlist": f"{LEDFX_ID}_playlist",
         "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
+        "select.matrix_gradient": f"{LEDFX_ID}_{MATRIX}_gradient",
         "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
+        "select.shelf_gradient": f"{LEDFX_ID}_{SHELF}_gradient",
         "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
         "sensor.ledfx_scene": f"{LEDFX_ID}_scene",
         "sensor.ledfx_song": f"{LEDFX_ID}_song",
@@ -123,6 +125,40 @@ async def test_new_preset(
     # LedFx names only the effect type, and no light.
     await ledfx.tell("preset", "rainbow")
     await wait_for(lambda: value(hass, "select.shelf_preset") == "Mine")
+
+
+async def test_gradient(hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait) -> None:
+    async def run(effect_type: str, **config: object) -> None:
+        ledfx.virtuals[SHELF]["effect"] = {"type": effect_type, "config": config}
+        await ledfx.tell("virtual", SHELF)
+
+    async def shows(state: str) -> None:
+        await wait_for(lambda: value(hass, "select.shelf_gradient") == state)
+
+    # Neither an effect without a gradient has it, nor a light without an effect.
+    assert value(hass, "select.shelf_gradient") == STATE_UNAVAILABLE
+    assert value(hass, "select.matrix_gradient") == STATE_UNAVAILABLE
+    await run("plasma2d", gradient="grd_0000000002")
+    await shows("Dancefloor")
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": "select.shelf_gradient", "option": "Ocean"},
+        blocking=True,
+    )
+    change = {"type": "plasma2d", "config": {"gradient": "grd_0000000004"}}
+    assert ledfx.changes() == [("PATCH", f"virtuals/{SHELF}/effect", change)]
+    assert value(hass, "select.shelf_gradient") == "Ocean"
+    # An effect can have the colors themselves, of a gradient or of one's own.
+    await run("plasma2d", gradient="red, blue")
+    await shows("Dancefloor")
+    await run("plasma2d", gradient="red, white")
+    await shows(STATE_UNKNOWN)
+    # A new one, with the name of another.
+    new = {"id": "grd_new", "name": "Ocean", "value": "red, white"}
+    ledfx.gradients.append(new)
+    await ledfx.tell("gradient", "grd_new")
+    await shows("Ocean (2)")
 
 
 async def test_sound_input(hass: HomeAssistant, ledfx: FakeLedFx) -> None:

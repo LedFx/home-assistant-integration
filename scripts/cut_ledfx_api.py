@@ -42,6 +42,7 @@ OPERATIONS = {
     "/api/v2/effects/{effect_id}/presets": ["get"],
     "/api/v2/schemas/{kind}": ["get"],
     "/api/v2/colors": ["get"],
+    "/api/v2/gradients": ["get"],
     "/api/v2/audio/devices": ["get"],
     "/api/v2/now-playing": ["get"],
     "/api/v2/integrations": ["get"],

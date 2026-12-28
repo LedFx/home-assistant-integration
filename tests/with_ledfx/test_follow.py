@@ -42,6 +42,19 @@ async def test_a_change_of_a_light(
     assert shows(SHELF).attributes["brightness"] == 51
 
 
+async def test_a_gradient(
+    ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    select = "select.shelf_gradient"
+    colors = "linear-gradient(90deg, rgb(1, 2, 3) 0%, rgb(4, 5, 6) 100%)"
+    await ledfx.run(lights.shelf, "blocks", gradient=colors)
+    await wait_for(lambda: shows(select).state == STATE_UNKNOWN)
+    mine = await ledfx.ask("POST", "gradients", {"name": "Mine", "value": colors})
+    await wait_for(lambda: shows(select).state == "Mine")
+    await ledfx.ask("DELETE", f"gradients/{mine['id']}")
+    await wait_for(lambda: "Mine" not in shows(select).attributes["options"])
+
+
 async def test_lights_and_scenes_come_and_go(
     hass: HomeAssistant, ledfx: RealLedFx, wait_for: Wait
 ) -> None:
