@@ -20,7 +20,7 @@ from ..conftest import Wait, ends_a_websocket
 from .conftest import Lights, Shows
 from .real_ledfx import RealLedFx
 
-SHELF = "light.ledfx_shelf"
+SHELF = "light.shelf"
 
 
 @ends_a_websocket
@@ -103,7 +103,7 @@ async def test_diagnostics_have_no_address(
 ) -> None:
     picture = "http://me:secret@192.0.2.7/cat.gif"
     await ledfx.run(lights.matrix, "gifplayer", image_location=picture)
-    await wait_for(lambda: shows("light.ledfx_matrix").state == STATE_ON)
+    await wait_for(lambda: shows("light.matrix").state == STATE_ON)
     text = str(await get_diagnostics_for_config_entry(hass, hass_client, loaded))
     assert lights.matrix in text
     for private in (ledfx.host, "secret", "192.0.2.7"):

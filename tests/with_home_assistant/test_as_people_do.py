@@ -12,7 +12,7 @@ from ..with_ledfx.real_ledfx import LedFxOfAnImage, run
 from .conftest import Becomes, address_of
 from .real_home_assistant import BROKER_IMAGE, RealHomeAssistant
 
-SHELF = "light.ledfx_shelf"
+SHELF = "light.shelf"
 
 
 async def test_the_form(home: RealHomeAssistant, ledfx: LedFxOfAnImage) -> None:
@@ -43,7 +43,7 @@ async def test_entities(home: RealHomeAssistant, entry: str, becomes: Becomes) -
         "scene.ledfx_party",
         "select.ledfx_playlist",
         "select.ledfx_sound_input",
-        "select.ledfx_shelf_preset",
+        "select.shelf_preset",
         "sensor.ledfx_scene",
         "switch.ledfx_all_lights",
         "switch.ledfx_pause_playlist",

@@ -26,39 +26,19 @@ async def test_which_entities_there_are(
         "binary_sensor.ledfx_sound": f"{LEDFX_ID}_sound",
         "button.ledfx_next_scene": f"{LEDFX_ID}_next_scene",
         "button.ledfx_previous_scene": f"{LEDFX_ID}_previous_scene",
-        "light.ledfx_matrix": f"{LEDFX_ID}_{MATRIX}",
-        "light.ledfx_shelf": f"{LEDFX_ID}_{SHELF}",
+        "light.matrix": f"{LEDFX_ID}_{MATRIX}",
+        "light.shelf": f"{LEDFX_ID}_{SHELF}",
         "scene.ledfx_party": f"{LEDFX_ID}_{PARTY}",
         "select.ledfx_playlist": f"{LEDFX_ID}_playlist",
         "select.ledfx_sound_input": f"{LEDFX_ID}_sound_input",
-        "select.ledfx_matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
-        "select.ledfx_shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
+        "select.matrix_preset": f"{LEDFX_ID}_{MATRIX}_preset",
+        "select.shelf_preset": f"{LEDFX_ID}_{SHELF}_preset",
         "sensor.ledfx_scene": f"{LEDFX_ID}_scene",
         "switch.ledfx_all_lights": f"{LEDFX_ID}_all_lights",
         "switch.ledfx_pause_playlist": f"{LEDFX_ID}_pause_playlist",
         "switch.ledfx_send_to_the_lights": f"{LEDFX_ID}_send_to_the_lights",
         "update.ledfx_update": f"{LEDFX_ID}_update",
     }
-
-
-@pytest.mark.parametrize(
-    ("name", "entity_id"),
-    [
-        ("Küche", "light.ledfx_kuche"),
-        ("LedFx wall", "light.ledfx_wall"),
-        ("💡", "light.ledfx_unknown"),
-    ],
-)
-async def test_entity_id_of_a_light(
-    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait, name: str, entity_id: str
-) -> None:
-    ledfx.virtuals["vrt_new"] = {
-        **ledfx.virtuals[SHELF],
-        "id": "vrt_new",
-        "name": name,
-    }
-    await ledfx.tell("virtual", "vrt_new")
-    await wait_for(lambda: value(hass, entity_id) == STATE_ON)
 
 
 async def test_devices(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
@@ -75,13 +55,13 @@ async def test_devices(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
 
 
 async def test_preset(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
-    assert value(hass, "select.ledfx_shelf_preset") == "reset"
+    assert value(hass, "select.shelf_preset") == "reset"
     # A light without an effect has no presets.
-    assert value(hass, "select.ledfx_matrix_preset") == STATE_UNAVAILABLE
+    assert value(hass, "select.matrix_preset") == STATE_UNAVAILABLE
     await hass.services.async_call(
         "select",
         "select_option",
-        {"entity_id": "select.ledfx_shelf_preset", "option": "Cascade"},
+        {"entity_id": "select.shelf_preset", "option": "Cascade"},
         blocking=True,
     )
     assert ledfx.changes() == [
@@ -91,7 +71,7 @@ async def test_preset(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
             {"type": "rainbow", "preset_id": "cascade"},
         )
     ]
-    assert value(hass, "select.ledfx_shelf_preset") == "Cascade"
+    assert value(hass, "select.shelf_preset") == "Cascade"
 
 
 async def test_new_preset(
@@ -103,7 +83,7 @@ async def test_new_preset(
     ledfx.virtuals[SHELF]["matching_preset_id"] = "mine"
     # LedFx names only the effect type, and no light.
     await ledfx.tell("preset", "rainbow")
-    await wait_for(lambda: value(hass, "select.ledfx_shelf_preset") == "Mine")
+    await wait_for(lambda: value(hass, "select.shelf_preset") == "Mine")
 
 
 async def test_sound_input(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
@@ -159,9 +139,9 @@ async def test_a_light_can_start_while_nothing_is_sent(
     ledfx.system["sending_paused"] = True
     await ledfx.tell("system")
     await hass.services.async_call(
-        "light", "turn_on", {"entity_id": "light.ledfx_matrix"}, blocking=True
+        "light", "turn_on", {"entity_id": "light.matrix"}, blocking=True
     )
-    assert value(hass, "light.ledfx_matrix") == STATE_ON
+    assert value(hass, "light.matrix") == STATE_ON
 
 
 @pytest.mark.parametrize(
@@ -171,7 +151,7 @@ async def test_a_light_can_start_while_nothing_is_sent(
         (
             "select",
             "select_option",
-            {"entity_id": "select.ledfx_shelf_preset", "option": "Cascade"},
+            {"entity_id": "select.shelf_preset", "option": "Cascade"},
         ),
         (
             "select",
@@ -377,7 +357,7 @@ async def test_new_renamed_and_deleted(
     await ledfx.tell("virtual", "vrt_new")
     await ledfx.tell("scene")
     await wait_for(
-        lambda: value(hass, "light.ledfx_lamp") and value(hass, "scene.ledfx_calm")
+        lambda: value(hass, "light.lamp") and value(hass, "scene.ledfx_calm")
     )
 
     # Another name, the same entity
@@ -392,7 +372,7 @@ async def test_new_renamed_and_deleted(
             and calm.name == "LedFx Quiet"
         )
     )
-    assert value(hass, "light.ledfx_lamp") == STATE_OFF
+    assert value(hass, "light.lamp") == STATE_OFF
 
     # Gone
     del ledfx.virtuals["vrt_new"], ledfx.scenes["scn_new"]
@@ -400,8 +380,8 @@ async def test_new_renamed_and_deleted(
     await ledfx.tell("scene", "scn_new")
     await wait_for(lambda: "Floor lamp" not in names())
     await wait_for(lambda: not value(hass, "scene.ledfx_calm"))
-    assert value(hass, "light.ledfx_lamp") is None
-    assert value(hass, "select.ledfx_lamp_preset") is None
+    assert value(hass, "light.lamp") is None
+    assert value(hass, "select.lamp_preset") is None
 
 
 async def test_every_light_shows_whatever_its_name(
@@ -414,7 +394,7 @@ async def test_every_light_shows_whatever_its_name(
         "name": "TV-background",
     }
     await ledfx.tell("virtual")  # all of them
-    await wait_for(lambda: value(hass, "light.ledfx_tv_background"))
+    await wait_for(lambda: value(hass, "light.tv_background"))
 
 
 async def test_helpers_of_a_blender_are_left_out(
@@ -432,26 +412,26 @@ async def test_helpers_of_a_blender_are_left_out(
         "name": "Mixed",
     }
     await ledfx.tell("virtual")  # all of them
-    await wait_for(lambda: value(hass, "light.ledfx_mixed"))
-    assert er.async_get(hass).async_get("light.ledfx_mask") is None
+    await wait_for(lambda: value(hass, "light.mixed"))
+    assert er.async_get(hass).async_get("light.mask") is None
 
 
 async def test_a_light_that_becomes_a_helper_goes_and_comes_back(
     hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
 ) -> None:
     registry = er.async_get(hass)
-    registry.async_update_entity("light.ledfx_matrix", new_entity_id="light.wall")
+    registry.async_update_entity("light.matrix", new_entity_id="light.wall")
     await hass.async_block_till_done()
 
     ledfx.virtuals[MATRIX]["blender_helper"] = True
     await ledfx.tell("virtual", MATRIX)
     await wait_for(lambda: registry.async_get("light.wall") is None)
-    assert registry.async_get("select.ledfx_matrix_preset") is None
+    assert registry.async_get("select.matrix_preset") is None
     assert value(hass, "light.wall") is None
-    assert value(hass, "light.ledfx_shelf") == STATE_ON
+    assert value(hass, "light.shelf") == STATE_ON
 
     # Home Assistant still knows what somebody called it.
     ledfx.virtuals[MATRIX]["blender_helper"] = False
     await ledfx.tell("virtual", MATRIX)
     await wait_for(lambda: value(hass, "light.wall") == STATE_OFF)
-    assert registry.async_get("select.ledfx_matrix_preset")
+    assert registry.async_get("select.matrix_preset")

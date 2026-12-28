@@ -19,7 +19,7 @@ from ..conftest import Wait
 from .conftest import Lights, Shows
 from .real_ledfx import RealLedFx
 
-SHELF = "light.ledfx_shelf"
+SHELF = "light.shelf"
 SOUND_INPUT = "select.ledfx_sound_input"
 SOUND = "binary_sensor.ledfx_sound"
 
@@ -45,13 +45,13 @@ async def test_lights_and_scenes_come_and_go(
     hass: HomeAssistant, ledfx: RealLedFx, wait_for: Wait
 ) -> None:
     await ledfx.add_light("Desk")
-    await wait_for(lambda: hass.states.get("light.ledfx_desk"))
+    await wait_for(lambda: hass.states.get("light.desk"))
     scene = await ledfx.ask("POST", "scenes", {"name": "Evening"})
     await wait_for(lambda: hass.states.get("scene.ledfx_evening"))
     [desk] = [d for d in await ledfx.ask("GET", "devices") if d["name"] == "Desk"]
     await ledfx.ask("DELETE", f"devices/{desk['id']}")
     await ledfx.ask("DELETE", f"scenes/{scene['id']}")
-    await wait_for(lambda: hass.states.get("light.ledfx_desk") is None)
+    await wait_for(lambda: hass.states.get("light.desk") is None)
     await wait_for(lambda: hass.states.get("scene.ledfx_evening") is None)
 
 

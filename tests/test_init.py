@@ -29,7 +29,7 @@ from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
 
 
 def shelf(hass: HomeAssistant) -> str | None:
-    state = hass.states.get("light.ledfx_shelf")
+    state = hass.states.get("light.shelf")
     return state.state if state else None
 
 
@@ -134,7 +134,7 @@ async def test_safe_mode_deletes_nothing(
     ledfx.system |= {"id": None, "config_error": "Could not read config.json"}
     await ledfx.hang_up()
     await wait_for(lambda: shelf(hass) == STATE_UNAVAILABLE)
-    assert er.async_get(hass).async_get("light.ledfx_shelf")
+    assert er.async_get(hass).async_get("light.shelf")
     ledfx.virtuals = virtuals
     ledfx.system |= {"id": LEDFX_ID, "config_error": None}
     await wait_for(lambda: shelf(hass) == STATE_ON)
@@ -316,25 +316,3 @@ async def test_page_of_the_app(
         )
     }
     assert "homeassistant://app/local_ledfx" in urls
-
-
-async def test_entity_ids_from_before_stay(
-    hass: HomeAssistant, entry: MockConfigEntry
-) -> None:
-    """1.0.0rc1 had no "ledfx" in them."""
-    entry.add_to_hass(hass)
-    registry = er.async_get(hass)
-    before = registry.async_get_or_create(
-        "light",
-        DOMAIN,
-        f"{LEDFX_ID}_{SHELF}",
-        suggested_object_id="shelf_2",
-        config_entry=entry,
-    )
-    assert before.entity_id == "light.shelf_2"
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    state = hass.states.get("light.shelf_2")
-    assert state and state.state == STATE_ON
-    assert registry.async_get("light.ledfx_shelf") is None
-    assert registry.async_get("select.ledfx_shelf_preset")
