@@ -223,9 +223,8 @@ async def test_https_at_a_port_without_it(
     assert result["errors"] == {"base": "cannot_connect"}
     placeholders = result["description_placeholders"]
     assert placeholders is not None
-    assert placeholders["reason"] == (
-        "HTTPS doesn't work at this port (wrong version number)"
-    )
+    # What is in the brackets are OpenSSL's words, which differ between its versions.
+    assert placeholders["reason"].startswith("HTTPS doesn't work at this port (")
 
 
 # From the app
