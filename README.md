@@ -544,6 +544,9 @@ needs a whole Home Assistant: its forms and texts, restarts, and MQTT.
 The commands with `mise` need [mise](https://mise.jdx.dev). `check` is what CI runs: the
 [checks that LedFx's repositories share](https://github.com/LedFx/.github#checks), and mypy.
 
+Each night `nightly.yml` tests with the newest LedFx and Home Assistant, unless nothing has
+changed since the last green night.
+
 A pull request goes into `main` through GitHub's
 [merge queue](https://github.com/LedFx/.github/blob/main/docs/merge-queue.md), which checks
 it once more on top of what is ahead of it.

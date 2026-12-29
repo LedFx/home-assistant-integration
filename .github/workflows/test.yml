@@ -7,8 +7,12 @@ on:
   # to main past it.
   push:
     branches: [main]
-  schedule:
-    - cron: "17 4 * * *" # LedFx and Home Assistant change without us
+  workflow_call: # from nightly.yml
+    inputs:
+      nightly:
+        description: Test with what is newest today
+        type: boolean
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -49,7 +53,7 @@ jobs:
         # The oldest that hacs.json allows, and the one of uv.lock. At night the newest
         # in its place: a new Home Assistant then turns no pull request red.
         homeassistant: >-
-          ${{ fromJSON(github.event_name == 'schedule'
+          ${{ fromJSON(inputs.nightly
           && '["==2026.11.*", ">=2026.12"]' || '["==2026.11.*", "locked"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,7 +73,7 @@ jobs:
         env:
           VERSION: ${{ matrix.homeassistant }}
           # At night a Home Assistant of today, not one that has waited two weeks.
-          UV_EXCLUDE_NEWER: ${{ github.event_name == 'schedule' && '0 days' || '14 days' }}
+          UV_EXCLUDE_NEWER: ${{ inputs.nightly && '0 days' || '14 days' }}
       - run: .venv/bin/pytest -n auto --cov=custom_components.ledfx --cov-fail-under=95
       # The types too, as a new Home Assistant can change them. "check" has them locked.
       - run: .venv/bin/mypy
