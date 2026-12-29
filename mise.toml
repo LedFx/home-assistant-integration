@@ -10,7 +10,7 @@ hk = { version = "2.17.0", os = ["linux", "macos/arm64", "windows"] } # none for
 shellcheck = "0.12.0" # actionlint runs it
 taplo = "0.10.0"
 uv = "0.13.15"
-yq = "4.54.3"
+yq = "4.55.1"
 zizmor = "1.33.1"
 
 [tasks.check]
