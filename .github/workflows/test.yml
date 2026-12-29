@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The checks that LedFx's repositories share, zizmor's of the workflows among them.
+  # The checks that LedFx's repositories share, and the types.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -46,14 +46,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest that hacs.json allows, and the newest.
-        homeassistant: ["==2026.11.*", ">=2026.12"]
+        # The oldest that hacs.json allows, and the one of uv.lock. At night the newest
+        # in its place: a new Home Assistant then turns no pull request red.
+        homeassistant: >-
+          ${{ fromJSON(github.event_name == 'schedule'
+          && '["==2026.11.*", ">=2026.12"]' || '["==2026.11.*", "locked"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --python 3.14
+        if: matrix.homeassistant == 'locked'
       - name: Install Home Assistant, with what it was released with
+        if: matrix.homeassistant != 'locked'
         run: |
           uv venv --python 3.14
           uv pip install "homeassistant$VERSION"
@@ -62,11 +68,12 @@ jobs:
             --constraint "$constraints/package_constraints.txt"
         env:
           VERSION: ${{ matrix.homeassistant }}
+          # At night a Home Assistant of today, not one that has waited two weeks.
+          UV_EXCLUDE_NEWER: ${{ github.event_name == 'schedule' && '0 days' || '14 days' }}
       - run: .venv/bin/pytest -n auto --cov=custom_components.ledfx --cov-fail-under=95
+      # The types too, as a new Home Assistant can change them. "check" has them locked.
       - run: .venv/bin/mypy
         if: startsWith(matrix.homeassistant, '>=')
-      - run: .venv/bin/ruff check
-      - run: .venv/bin/ruff format --check
 
   # LedFx's main, as it is now. When this fails and nothing changed here, LedFx did.
   with-ledfx:
@@ -84,7 +91,7 @@ jobs:
           sparse-checkout: openapi
           path: ledfx
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv run pytest tests/test_contract.py --ledfx-api=ledfx/openapi
+      - run: uv run --locked pytest tests/test_contract.py --ledfx-api=ledfx/openapi
       - run: scripts/try-ledfx ghcr.io/ledfx/ledfx:edge
 
   with-home-assistant:

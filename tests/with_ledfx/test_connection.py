@@ -5,9 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.components.diagnostics import (
-    get_diagnostics_for_config_entry,
-)
+from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant.components.repairs import (
     process_repair_fix_flow,
     start_repair_fix_flow,

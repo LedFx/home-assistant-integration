@@ -14,7 +14,7 @@ import shutil
 import socket
 import subprocess
 import time
-from typing import Any
+from typing import Any, override
 from uuid import uuid4
 
 from aiohttp import ClientSession, WSMsgType
@@ -31,7 +31,7 @@ class RealLedFxError(Exception):
 
 def run(*command: str, given: str | None = None) -> str:
     """Run a program, and return what it says."""
-    done = subprocess.run(  # noqa: S603
+    done = subprocess.run(
         command, input=given, capture_output=True, text=True, check=False
     )
     if done.returncode:
@@ -58,7 +58,7 @@ class RealLedFx:
         end = time.monotonic() + _START_SECONDS
         while time.monotonic() < end and self.is_running():
             look = ["curl", "--silent", "--fail", "--max-time", "2", url]
-            if not subprocess.run(look, capture_output=True, check=False).returncode:  # noqa: S603
+            if not subprocess.run(look, capture_output=True, check=False).returncode:
                 return
             time.sleep(0.1)
         said = self.log()[-3000:]
@@ -94,7 +94,7 @@ class RealLedFx:
     def run_beside(self, script: Path, *arguments: str) -> None:
         """Start a script that ends by itself, and wait until it says a line."""
         with script.open("rb") as code:
-            process = subprocess.Popen(  # noqa: S603
+            process = subprocess.Popen(
                 [*self._python_beside_it(), "-", *arguments],
                 stdin=code,
                 stdout=subprocess.PIPE,
@@ -199,6 +199,7 @@ class LedFxOfACheckout(RealLedFx):
         with socket.create_server(("127.0.0.1", 0)) as free:
             self.port = free.getsockname()[1]
 
+    @override
     def _start(self) -> None:
         environment = {
             name: value
@@ -212,7 +213,7 @@ class LedFxOfACheckout(RealLedFx):
             "ALSA_CONFIG_PATH": os.devnull,
         }
         with self._log.open("wb") as log:
-            self._process = subprocess.Popen(  # noqa: S603
+            self._process = subprocess.Popen(
                 [
                     *(self._python, "-m", "ledfx", "--offline", "--no-tray", "-v"),
                     *("--host", self.host, "--port", str(self.port)),
@@ -224,6 +225,7 @@ class LedFxOfACheckout(RealLedFx):
                 stderr=subprocess.STDOUT,
             )
 
+    @override
     def stop(self) -> None:
         """Stop it, as somebody would."""
         if self._process is None:
@@ -236,14 +238,17 @@ class LedFxOfACheckout(RealLedFx):
             self._process.wait()
         self._process = None
 
+    @override
     def _python_beside_it(self) -> list[str]:
         """Return the command for LedFx's Python, on the same computer as LedFx."""
         return [str(self._python)]
 
+    @override
     def is_running(self) -> bool:
         """Return whether its process is there."""
         return self._process is not None and self._process.poll() is None
 
+    @override
     def log(self) -> str:
         """Return what it said since its last start."""
         return self._log.read_text(errors="replace")
@@ -281,34 +286,40 @@ class LedFxOfAnImage(RealLedFx):
             given=given,
         )
 
+    @override
     def exchange_settings(self, new: str) -> str:
         """Write its config.json while it is stopped, and return the one before."""
         old = self._in_its_folder("cat config.json")
         self._in_its_folder("cat > config.json", new)
         return old
 
+    @override
     def _start(self) -> None:
         run("docker", "start", self.name)
         address = "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
         self.host = run("docker", "inspect", "--format", address, self.name)
 
+    @override
     def stop(self) -> None:
         """Stop it, as somebody would."""
         run("docker", "stop", "--time", str(_STOP_SECONDS), self.name)
 
+    @override
     def _python_beside_it(self) -> list[str]:
         """Return the command for LedFx's Python, on the same computer as LedFx."""
         return ["docker", "exec", "--interactive", self.name, "python"]
 
+    @override
     def is_running(self) -> bool:
         """Return whether its process is there."""
         state = "{{.State.Running}}"
         return run("docker", "inspect", "--format", state, self.name) == "true"
 
+    @override
     def log(self) -> str:
         """Return what it said, also before its last start."""
-        both = subprocess.run(  # noqa: S603
-            ["docker", "logs", self.name],  # noqa: S607
+        both = subprocess.run(
+            ["docker", "logs", self.name],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -316,6 +327,7 @@ class LedFxOfAnImage(RealLedFx):
         )
         return both.stdout
 
+    @override
     def remove(self) -> None:
         """Take away all that the tests made."""
         run("docker", "rm", "--force", "--volumes", self.name)

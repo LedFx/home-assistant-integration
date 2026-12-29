@@ -45,7 +45,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                     ),
                 }
             ),
-            cv.has_at_least_one_key("effect", "preset", "settings"),
+            probatio.AtLeastOne("effect", "preset", "settings"),
         ),
     )
     async_register_platform_entity_service(

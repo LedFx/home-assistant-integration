@@ -516,9 +516,8 @@ its lights and scenes.
 ## Working on it
 
 ```shell
-uv run pytest -n auto
-uv run mypy
-uv run ruff check
+mise run check  # format, lint, types and workflows
+mise run test
 ```
 
 These tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`, and take
@@ -542,9 +541,8 @@ What comes after goes to pytest, such as `scripts/try-ledfx ~/dev/LedFx -k prese
 what a light does belongs in `tests/with_ledfx`. In `tests/with_home_assistant` is only what
 needs a whole Home Assistant: its forms and texts, restarts, and MQTT.
 
-CI also runs the [checks that LedFx's repositories share](https://github.com/LedFx/.github#checks),
-such as zizmor's of the workflows. With [mise](https://mise.jdx.dev), `mise run check`
-runs them here.
+The commands with `mise` need [mise](https://mise.jdx.dev). `check` is what CI runs: the
+[checks that LedFx's repositories share](https://github.com/LedFx/.github#checks), and mypy.
 
 A pull request goes into `main` through GitHub's
 [merge queue](https://github.com/LedFx/.github/blob/main/docs/merge-queue.md), which checks
