@@ -15,7 +15,7 @@ ledfx=${1:-ghcr.io/ledfx/ledfx:edge}
 shift || true
 [ -d "$ledfx" ] && ledfx=$(realpath "$ledfx")
 cd "$(dirname "$0")/.."
-uv sync --quiet
+uv sync --quiet --frozen
 pytest=$PWD/.venv/bin/pytest
 
 # What a red run at night is compared by.

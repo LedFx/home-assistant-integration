@@ -44,7 +44,7 @@ def both(
         )
         yield home, ledfx
     finally:
-        if home:
+        if home is not None:
             home.remove()
         ledfx.remove()
 

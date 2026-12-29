@@ -56,7 +56,7 @@ class RealHomeAssistant:
         look = ["curl", "--silent", "--fail", "--max-time", "2"]
         look.append(f"{self.url}/{path}")
         end = time.monotonic() + _START_SECONDS
-        while subprocess.run(look, capture_output=True, check=False).returncode:  # noqa: S603
+        while subprocess.run(look, capture_output=True, check=False).returncode:
             if time.monotonic() > end:
                 raise TimeoutError(
                     f"Home Assistant did not start:\n{self.log()[-3000:]}"
@@ -71,8 +71,8 @@ class RealHomeAssistant:
 
     def log(self) -> str:
         """Return its log."""
-        said = subprocess.run(  # noqa: S603
-            ["docker", "logs", self.name],  # noqa: S607
+        said = subprocess.run(
+            ["docker", "logs", self.name],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

@@ -13,7 +13,7 @@ ledfx=${1:-ghcr.io/ledfx/ledfx:edge}
 version=${2:-stable}
 shift $(($# < 2 ? $# : 2))
 cd "$(dirname "$0")/.."
-uv sync --quiet
+uv sync --quiet --frozen
 
 for image in "$ledfx" "ghcr.io/home-assistant/home-assistant:$version" eclipse-mosquitto:2; do
     docker pull --quiet "$image" || docker image inspect "$image" > /dev/null
