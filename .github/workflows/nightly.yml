@@ -41,8 +41,7 @@ jobs:
   test:
     needs: look
     if: needs.look.outputs.passed != 'true' || github.event_name == 'workflow_dispatch'
-    # actionlint doesn't know zizmor's "$/" yet.
-    uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
+    uses: $/.github/workflows/test.yml
     with:
       nightly: true
 

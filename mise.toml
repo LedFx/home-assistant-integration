@@ -5,7 +5,9 @@ lockfile = true
 minimum_release_age = "14d"
 
 [tools]
-actionlint = "1.7.12"
+# The fork that is maintained. The original stopped in April 2026 (rhysd/actionlint#719),
+# and doesn't know what GitHub added since, such as ubuntu-26.04.
+"github:kjanat/actionlint" = "1.17.1"
 hk = { version = "2.17.0", os = ["linux", "macos/arm64", "windows"] } # none for Intel Macs
 shellcheck = "0.12.0" # actionlint runs it
 taplo = "0.10.0"
