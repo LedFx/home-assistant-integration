@@ -68,7 +68,9 @@ jobs:
           uv venv --python 3.14
           uv pip install "homeassistant$VERSION"
           constraints=$(.venv/bin/python -c "import homeassistant; print(homeassistant.__path__[0])")
-          uv pip install --group dev "homeassistant$VERSION" "pytest-homeassistant$VERSION" \
+          # --no-config: the limits in pyproject.toml are for uv.lock's Home Assistant.
+          uv pip install --no-config --group dev \
+            "homeassistant$VERSION" "pytest-homeassistant$VERSION" \
             --constraint "$constraints/package_constraints.txt"
         env:
           VERSION: ${{ matrix.homeassistant }}
