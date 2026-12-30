@@ -15,7 +15,7 @@ from homeassistant.helpers import (
 from .api import LedFxError
 from .const import DOMAIN
 from .coordinator import LedFxConfigEntry, new_ledfx_issue_id
-from .helpers import async_create_client
+from .helpers import async_create_client, entry_of
 
 
 class LightsTwiceFlow(RepairsFlow):
@@ -86,12 +86,12 @@ class NewLedFxFlow(RepairsFlow):
             ledfx_id = None
         if ledfx_id is None:  # or in safe mode
             return self.async_abort(reason="cannot_connect")
-        known = self.hass.config_entries.async_entry_for_domain_unique_id(
-            DOMAIN, ledfx_id
-        )
-        if known not in (None, self._entry):
+        if entry_of(self.hass, ledfx_id) not in (None, self._entry):
             return self.async_abort(reason="already_configured")
-        if known is None:
+        if ledfx_id != self._entry.unique_id:
+            entries = self.hass.config_entries
+            if ignored := entries.async_entry_for_domain_unique_id(DOMAIN, ledfx_id):
+                await entries.async_remove(ignored.entry_id)
             _use(self.hass, self._entry, ledfx_id)
         self.hass.config_entries.async_schedule_reload(self._entry.entry_id)
         return self.async_create_entry(data={})

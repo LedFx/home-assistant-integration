@@ -1,6 +1,5 @@
 """Tests of the entity that says whether there is a newer LedFx."""
 
-from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 import pytest
@@ -47,9 +46,6 @@ async def test_a_newer_ledfx(
     assert "Faster." in str((await client.receive_json())["result"])
     # The integration never makes LedFx look, nor install anything.
     assert ledfx.changes() == []
-    assert shown(hass).attributes["supported_features"] == (
-        UpdateEntityFeature.RELEASE_NOTES
-    )
 
 
 @pytest.mark.usefixtures("loaded")

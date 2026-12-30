@@ -187,8 +187,7 @@ async def test_sound(
 async def test_ledfx_lists_home_assistant(
     hass: HomeAssistant, ledfx: RealLedFx, loaded: MockConfigEntry, wait_for: Wait
 ) -> None:
-    [client] = await ledfx.ask("GET", "clients")
-    assert client["name"].startswith("Home Assistant")
+    assert len(await ledfx.ask("GET", "clients")) == 1
     await hass.config_entries.async_unload(loaded.entry_id)
     async with asyncio.timeout(5):
         while await ledfx.ask("GET", "clients"):

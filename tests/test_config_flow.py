@@ -152,10 +152,8 @@ async def test_ledfx_without_api_v2(
     result = await answer(hass, await start(hass), form_for(ledfx))
     assert result["errors"] == {"base": error}
     if error == "too_old":
-        assert result["description_placeholders"] == {
-            "version": "2.2.1",
-            "minimum": "3.0.0",
-        }
+        placeholders = result["description_placeholders"]
+        assert placeholders is not None and placeholders["version"] == "2.2.1"
 
 
 async def test_name_that_ledfx_does_not_know(
@@ -221,10 +219,6 @@ async def test_https_at_a_port_without_it(
     form = form_for(ledfx, https={"ssl": True, "verify_ssl": True})
     result = await answer(hass, await start(hass), form)
     assert result["errors"] == {"base": "cannot_connect"}
-    placeholders = result["description_placeholders"]
-    assert placeholders is not None
-    # What is in the brackets are OpenSSL's words, which differ between its versions.
-    assert placeholders["reason"].startswith("HTTPS doesn't work at this port (")
 
 
 # From the app

@@ -36,6 +36,7 @@ from .api import (
     Virtual,
 )
 from .const import DOMAIN, LOGGER, MINIMUM_LEDFX
+from .helpers import entry_of
 
 # LedFx tells of each change. This is for what might get lost all the same.
 _SAFETY_NET: Final = timedelta(minutes=15)
@@ -239,23 +240,24 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="safe_mode")
         # An entry of another integration for LedFx gets its id at the setup.
         if self.config_entry.unique_id not in (None, system["id"]):
-            self._ask_about_another(system["id"])
+            is_set_up = entry_of(self.hass, system["id"]) is not None
+            self._ask_about_another(is_set_up)
             raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="another_ledfx"
+                translation_domain=DOMAIN,
+                translation_key="set_up_twice" if is_set_up else "another_ledfx",
             )
         ir.async_delete_issue(self.hass, DOMAIN, new_ledfx_issue_id(self.config_entry))
         return system
 
     @callback
-    def _ask_about_another(self, ledfx_id: str) -> None:
+    def _ask_about_another(self, is_set_up: bool) -> None:
         """Ask whether to use the LedFx that answers in place of the known one.
 
         It never happens by itself: somebody who changes from one app of LedFx to
         another starts it without settings first, and imports the old ones then.
         """
         issue_id = new_ledfx_issue_id(self.config_entry)
-        if self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, ledfx_id):
-            # It is set up already, so there is nothing to choose.
+        if is_set_up:  # in another entry, so there is nothing to choose
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
         ir.async_create_issue(

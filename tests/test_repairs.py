@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from homeassistant.config_entries import SOURCE_HASSIO, ConfigEntryState
+from homeassistant.config_entries import SOURCE_HASSIO, SOURCE_IGNORE, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     device_registry as dr,
@@ -234,6 +234,25 @@ async def test_the_new_ledfx_has_an_entry(
     # It isn't asked again, as there is nothing to choose.
     await hass.config_entries.async_reload(replaced.entry_id)
     assert new_ledfx_issue(hass, replaced) is None
+    assert replaced.error_reason_translation_key == "set_up_twice"
+
+
+async def test_somebody_ignored_the_offer_of_the_new_ledfx(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    replaced: MockConfigEntry,
+    wait_for: Wait,
+) -> None:
+    """As versions before this repair offered it as a second one."""
+    MockConfigEntry(
+        domain=DOMAIN, unique_id=ANEW, version=2, source=SOURCE_IGNORE
+    ).add_to_hass(hass)
+    await hass.config_entries.async_reload(replaced.entry_id)
+    assert new_ledfx_issue(hass, replaced)
+    result = await use_it(hass, hass_client, replaced)
+    assert result["type"] == "create_entry"
+    await wait_for(lambda: replaced.state is ConfigEntryState.LOADED)
+    assert hass.config_entries.async_entries(DOMAIN) == [replaced]
 
 
 async def test_an_app_that_was_installed_anew(

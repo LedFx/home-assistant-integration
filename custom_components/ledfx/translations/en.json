@@ -198,6 +198,9 @@
     "scene_not_complete": {
       "message": "LedFx could not set every light of the scene {scene}. {lights}"
     },
+    "set_up_twice": {
+      "message": "LedFx has been reinstalled or reset, and is already set up in another entry. Delete this entry."
+    },
     "too_old": {
       "message": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
     },

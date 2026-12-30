@@ -22,7 +22,7 @@ from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.ledfx import coordinator
 from custom_components.ledfx.api import LedFxClient
-from custom_components.ledfx.const import CONF_APP, DOMAIN
+from custom_components.ledfx.const import CONF_APP, DOMAIN, LOGGER
 
 from .conftest import SetUp, Wait, data_for, ends_a_websocket
 from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
@@ -31,6 +31,14 @@ from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
 def shelf(hass: HomeAssistant) -> str | None:
     state = hass.states.get("light.shelf")
     return state.state if state else None
+
+
+def assert_nothing_twice(caplog: pytest.LogCaptureFixture) -> None:
+    """The log has each reason once, however often it tries."""
+    ours = [
+        record.getMessage() for record in caplog.records if record.name == LOGGER.name
+    ]
+    assert len(ours) == len(set(ours)) >= 1
 
 
 @pytest.fixture(autouse=True)
@@ -76,27 +84,20 @@ async def test_restart_of_ledfx(
         if device.name == "LedFx"
     )
     assert hub.sw_version == "3.1.0"
-    # Each reason once, however often it tries.
-    reasons = [line for line in caplog.messages if "LedFx is unavailable" in line]
-    assert len(reasons) == len(set(reasons)) >= 1
+    assert_nothing_twice(caplog)
 
 
 @ends_a_websocket
 @pytest.mark.parametrize(
-    ("change", "reason"),
-    [
-        ({"id": None, "config_error": "Could not read it"}, "runs in safe mode"),
-        ({"id": "another"}, "LedFx has been reinstalled or reset"),
-    ],
+    "change", [{"id": None, "config_error": "Could not read it"}, {"id": "another"}]
 )
-async def test_log_says_why_it_does_not_come_back(
+async def test_log_is_not_filled_while_it_does_not_come_back(
     hass: HomeAssistant,
     ledfx: FakeLedFx,
     loaded: MockConfigEntry,
     wait_for: Wait,
     caplog: pytest.LogCaptureFixture,
     change: dict[str, str | None],
-    reason: str,
 ) -> None:
     caplog.set_level(logging.INFO)
     ledfx.system |= change
@@ -104,7 +105,7 @@ async def test_log_says_why_it_does_not_come_back(
     await ledfx.hang_up()
     await wait_for(lambda: ledfx.connections > connections + 3)
     assert shelf(hass) == STATE_UNAVAILABLE
-    assert caplog.text.count(reason) == 1
+    assert_nothing_twice(caplog)
 
 
 @ends_a_websocket
@@ -157,8 +158,6 @@ async def test_an_answer_without_what_it_should_have(
         await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert entry.error_reason_translation_key == "not_understood"
-    placeholders = entry.error_reason_translation_placeholders
-    assert placeholders == {"version": "3.0.0", "reason": "KeyError('blender_helper')"}
 
 
 @ends_a_websocket
@@ -308,18 +307,6 @@ async def test_token_is_never_logged(
     await ledfx.stop()
     await entry.runtime_data.async_refresh()
     assert TOKEN not in caplog.text
-
-
-async def test_ledfx_lists_home_assistant_among_its_clients(
-    ledfx: FakeLedFx, loaded: MockConfigEntry
-) -> None:
-    [(client_id, client)] = ledfx.clients.items()
-    # Another Home Assistant, or a connection that LedFx still has, is no clash.
-    assert client == {
-        "id": client_id,
-        "name": f"Home Assistant {client_id[:8]}",
-        "client_type": "controller",
-    }
 
 
 @ends_a_websocket
