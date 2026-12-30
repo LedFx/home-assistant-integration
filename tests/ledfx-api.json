@@ -1015,7 +1015,7 @@
       "type": "integer"
      },
      "tempo_method": {
-      "default": "default",
+      "default": "beatnn",
       "type": "string"
      },
      "tempo_range": {
@@ -1586,6 +1586,16 @@
      "id": {
       "type": "string"
      },
+     "mac_address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "name": {
       "type": "string"
      },
@@ -1654,6 +1664,7 @@
      "contact",
      "trouble",
      "address",
+     "mac_address",
      "pixel_count",
      "rows",
      "columns",
@@ -1731,6 +1742,16 @@
      "id": {
       "type": "string"
      },
+     "mac_address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "message": {
       "anyOf": [
        {
@@ -1757,6 +1778,7 @@
      "type",
      "available",
      "hub_id",
+     "mac_address",
      "reason",
      "message"
     ],
