@@ -393,7 +393,7 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
             if not await self._still_answers(entry):  # the app has another port too
                 self.hass.config_entries.async_update_entry(entry, data=self._data)
         self.hass.config_entries.async_schedule_reload(entry.entry_id)
-        raise AbortFlow("replaced", {"name": entry.title})
+        raise AbortFlow("replaced")
 
     async def _still_answers(self, entry: ConfigEntry) -> bool:
         """Whether an entry's LedFx is still at its address.

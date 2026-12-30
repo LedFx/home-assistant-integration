@@ -5,7 +5,7 @@
       "another_ledfx": "This is another LedFx than before. Add it as a new one instead.",
       "cannot_connect": "Could not connect to LedFx: {reason}",
       "refused": "LedFx refused: {reason}",
-      "replaced": "{name} has been reinstalled or reset. To reconnect, open Settings, then Repairs.",
+      "replaced": "LedFx has been reinstalled or reset. To reconnect, open Settings, then Repairs.",
       "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
       "same_id": "The LedFx at {new} has the same id as the one at {known}. That happens when the settings of one were copied to the other. To give one of them a new id, stop it, remove the line \"instance_id\" from its config.json, and start it again.",
       "too_old": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
@@ -239,7 +239,7 @@
         },
         "step": {
           "confirm": {
-            "description": "{name} has been reinstalled or reset, so Home Assistant no longer recognizes it.\n\nSubmit to reconnect. Lights and scenes that are no longer in LedFx will be removed from Home Assistant. The rest keep their names, rooms and automations.\n\n**Want your old LedFx settings back?** Import them in LedFx first, and this message goes away by itself.\n\n**Did LedFx move to a new address?** Close this and use **Reconfigure** instead.",
+            "description": "LedFx has been reinstalled or reset, so Home Assistant no longer recognizes it. Under Devices & services it is called **{name}**.\n\nSubmit to reconnect. Lights and scenes that are no longer in LedFx will be removed from Home Assistant. The rest keep their names, rooms and automations.\n\n**Want your old LedFx settings back?** Import them in LedFx first, and this message goes away by itself.\n\n**Did LedFx move to a new address?** Close this and use **Reconfigure** instead.",
             "title": "Reconnect to LedFx?"
           }
         }
