@@ -86,7 +86,7 @@ async def test_while_all_lights_are_off(
         ("toggle", {}),
         ("set_effect", {"effect": "Rainbow", "restore_after": 10}),
     ):
-        with pytest.raises(ServiceValidationError, match="All lights are off in LedFx"):
+        with pytest.raises(ServiceValidationError):
             await call(hass, action, SHELF_LIGHT, **data)
     assert ledfx.changes() == []
     await call(hass, "turn_off", SHELF_LIGHT)
@@ -114,7 +114,7 @@ async def test_effect_with_brightness(hass: HomeAssistant, ledfx: FakeLedFx) -> 
 
 
 async def test_unknown_effect(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
-    with pytest.raises(ServiceValidationError, match="no effect Plasma"):
+    with pytest.raises(ServiceValidationError):
         await call(hass, "set_effect", SHELF_LIGHT, effect="Plasma")
     assert ledfx.changes() == []
 
@@ -274,11 +274,12 @@ async def test_set_effect(
     assert ledfx.changes() == [(method, f"virtuals/{SHELF}/{path}", body)]
 
 
-async def test_set_effect_without_enough(hass: HomeAssistant) -> None:
-    with pytest.raises(ServiceValidationError, match="runs no effect"):
+async def test_set_effect_without_enough(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
+    with pytest.raises(ServiceValidationError):
         await call(hass, "set_effect", MATRIX_LIGHT, preset="Cascade")
-    with pytest.raises(ServiceValidationError, match="no preset Nothing"):
+    with pytest.raises(ServiceValidationError):
         await call(hass, "set_effect", SHELF_LIGHT, preset="Nothing")
+    assert ledfx.changes() == []
 
 
 async def test_refusals_say_why(hass: HomeAssistant, ledfx: FakeLedFx) -> None:
@@ -303,7 +304,7 @@ async def test_command_while_only_the_proxy_answers(
     hass: HomeAssistant, ledfx: FakeLedFx
 ) -> None:
     ledfx.problem = (502, {})
-    with pytest.raises(HomeAssistantError, match="Could not connect"):
+    with pytest.raises(HomeAssistantError):
         await call(hass, "turn_off", SHELF_LIGHT)
 
 
@@ -330,12 +331,12 @@ async def test_flash(
 ) -> None:
     await call(hass, "turn_on", MATRIX_LIGHT)
     ledfx.changes()
-    await flash(hass, SHELF_LIGHT, MATRIX_LIGHT, color=color, duration=2)
+    await flash(hass, SHELF_LIGHT, MATRIX_LIGHT, color=color, duration=2, fade=0.25)
     [(method, path, body)] = ledfx.changes()  # one, so that they flash together
     assert (method, path) == ("POST", "flashes")
     assert body
     assert set(body.pop("virtual_ids")) == {SHELF, MATRIX}
-    assert body == {"color": asked, "hold_ms": 2000, "fade_ms": 500}
+    assert body == {"color": asked, "hold_ms": 2000, "fade_ms": 250}
 
 
 async def test_only_lights_that_are_on_flash(

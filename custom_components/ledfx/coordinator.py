@@ -10,6 +10,7 @@ from typing import Final, override
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -35,11 +36,16 @@ from .api import (
     Virtual,
 )
 from .const import DOMAIN, LOGGER, MINIMUM_LEDFX
+from .helpers import entry_of
 
 # LedFx tells of each change. This is for what might get lost all the same.
 _SAFETY_NET: Final = timedelta(minutes=15)
 _RECONNECT_AFTER_SECONDS: Final = 1.0
 _RECONNECT_AFTER_AT_MOST_SECONDS: Final = 60.0
+
+# What an answer raises that isn't as expected: from a LedFx that isn't released, or
+# one that is much newer than this integration.
+_NOT_AS_EXPECTED: Final = (AttributeError, LookupError, TypeError)
 
 _RESOURCES: Final = frozenset(
     {
@@ -113,6 +119,11 @@ def _running(virtuals: Iterable[Virtual]) -> set[str]:
     return {effect["type"] for virtual in virtuals if (effect := virtual["effect"])}
 
 
+def new_ledfx_issue_id(entry: ConfigEntry) -> str:
+    """Return the id of the repair for a LedFx that was set up anew."""
+    return f"new_ledfx_{entry.entry_id}"
+
+
 class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
     """Reads LedFx once, and then what it says has changed."""
 
@@ -137,6 +148,7 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         self._reader: asyncio.Task[None] | None = None
         self._changes: Changes | None = None  # while connected
         self._reasons: set[str] = set()  # why it is unavailable, once each
+        self._version = ""  # of LedFx, once it told it
 
     @override
     async def _async_update_data(self) -> LedFxData:
@@ -163,6 +175,20 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
                     translation_key="cannot_connect",
                     translation_placeholders={"reason": str(error)},
                 ) from error
+            except _NOT_AS_EXPECTED as error:
+                raise self._not_understood(error) from error
+
+    def _not_understood(self, error: Exception) -> UpdateFailed:
+        """Return what to say of an answer that lacks something."""
+        LOGGER.debug("LedFx's answer isn't as expected", exc_info=error)
+        return UpdateFailed(
+            translation_domain=DOMAIN,
+            translation_key="not_understood",
+            translation_placeholders={
+                "version": self._version,
+                "reason": repr(error),
+            },
+        )
 
     async def _read_all(self) -> LedFxData:
         system = await self._read_system()
@@ -208,15 +234,43 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
     async def _read_system(self) -> System:
         """Read LedFx itself, and make sure that it is the right one."""
         system = await self.client.system()
+        self._version = system["version"]
         if system["id"] is None:
             # Its lists are empty then, so nothing here may be deleted for it.
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="safe_mode")
         # An entry of another integration for LedFx gets its id at the setup.
         if self.config_entry.unique_id not in (None, system["id"]):
+            is_set_up = entry_of(self.hass, system["id"]) is not None
+            self._ask_about_another(is_set_up)
             raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="another_ledfx"
+                translation_domain=DOMAIN,
+                translation_key="set_up_twice" if is_set_up else "another_ledfx",
             )
+        ir.async_delete_issue(self.hass, DOMAIN, new_ledfx_issue_id(self.config_entry))
         return system
+
+    @callback
+    def _ask_about_another(self, is_set_up: bool) -> None:
+        """Ask whether to use the LedFx that answers in place of the known one.
+
+        It never happens by itself: somebody who changes from one app of LedFx to
+        another starts it without settings first, and imports the old ones then.
+        """
+        issue_id = new_ledfx_issue_id(self.config_entry)
+        if is_set_up:  # in another entry, so there is nothing to choose
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            config_entry_id=self.config_entry.entry_id,
+            data={"entry_id": self.config_entry.entry_id},
+            is_fixable=True,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="new_ledfx",
+            translation_placeholders={"name": self.config_entry.title},
+        )
 
     async def _read_presets(
         self, effect_types: Iterable[str]
@@ -329,8 +383,12 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         async with self._reading:
             try:
                 data = await self._read_changed(notices)
-            except (LedFxError, UpdateFailed) as error:
-                self._show_unavailable(error)
+            except (LedFxError, UpdateFailed, *_NOT_AS_EXPECTED) as error:
+                self._show_unavailable(
+                    self._not_understood(error)
+                    if isinstance(error, _NOT_AS_EXPECTED)
+                    else error
+                )
                 if self._changes:
                     # async_listen then connects anew, and reads everything.
                     await self._changes.close()

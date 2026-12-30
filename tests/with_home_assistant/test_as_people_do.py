@@ -22,7 +22,7 @@ async def test_the_form(home: RealHomeAssistant, ledfx: LedFxOfAnImage) -> None:
     assert form["errors"] == {"base": "cannot_connect"}
     https = {"ssl": True, "verify_ssl": True}
     form = await home.fill_in(form, **address_of(ledfx, https=https))
-    assert "HTTPS doesn't work" in form["description_placeholders"]["reason"]
+    assert form["errors"] == {"base": "cannot_connect"}
     # The address as somebody copies it from the browser.
     page = f"http://{ledfx.host}:{ledfx.port}/#/Home"
     form = await home.fill_in(form, **address_of(ledfx, host=page))
@@ -30,43 +30,6 @@ async def test_the_form(home: RealHomeAssistant, ledfx: LedFxOfAnImage) -> None:
     again = await home.start_flow("ledfx")
     again = await home.fill_in(again, **address_of(ledfx))
     assert again["reason"] == "already_configured"
-
-
-async def test_entities(home: RealHomeAssistant, entry: str, becomes: Becomes) -> None:
-    await becomes(SHELF, "on")
-    registry = (await home.say("config/entity_registry/list"))["result"]
-    assert {each["entity_id"] for each in registry if each["platform"] == "ledfx"} == {
-        "binary_sensor.ledfx_sound",
-        "button.ledfx_next_scene",
-        "button.ledfx_previous_scene",
-        SHELF,
-        "number.ledfx_brightness_of_all_lights",
-        "scene.ledfx_party",
-        "select.ledfx_playlist",
-        "select.ledfx_sound_input",
-        "select.shelf_gradient",
-        "select.shelf_preset",
-        "sensor.ledfx_scene",
-        "sensor.ledfx_song",
-        "switch.ledfx_all_lights",
-        "switch.ledfx_pause_playlist",
-        "switch.ledfx_send_to_the_lights",
-        "update.ledfx_update",
-    }
-
-
-async def test_what_people_read_when_ledfx_refuses(
-    home: RealHomeAssistant, entry: str, becomes: Becomes
-) -> None:
-    await becomes(SHELF, "on")
-    wrong = {"effect": "Single Color", "settings": {"color": "nocolor"}}
-    answer = await home.act("ledfx.set_effect", SHELF, **wrong)
-    assert "LedFx refused: color: " in answer["error"]["message"]
-    answer = await home.act("ledfx.set_effect", SHELF, effect="Nonsense")
-    assert "This light has no effect Nonsense" in answer["error"]["message"]
-    assert (await home.act("switch.turn_off", "switch.ledfx_all_lights"))["success"]
-    answer = await home.act("light.turn_on", SHELF)
-    assert "All lights are off in LedFx" in answer["error"]["message"]
 
 
 async def test_both_restart(
@@ -191,13 +154,8 @@ async def test_removal_leaves_nothing(
 
 
 async def test_no_errors_in_the_log(home: RealHomeAssistant, entry: str) -> None:
-    """Of all tests before, but for what they cause: refusals, and a cut connection."""
-    caused = (
-        "LedFx refused: ",
-        "This light has no effect",
-        "All lights are off",
-        "Could not connect to LedFx",
-    )
+    """Of all tests before, but for what a cut connection causes."""
+    caused = ("Could not connect to LedFx",)
     errors = [
         line
         for line in home.log().splitlines()

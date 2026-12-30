@@ -7,6 +7,7 @@ from http import HTTPStatus
 from ssl import SSLContext, create_default_context
 from typing import Any
 
+from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntry
 from homeassistant.const import (
     CONF_HOST,
     CONF_PORT,
@@ -14,7 +15,7 @@ from homeassistant.const import (
     CONF_TOKEN,
     CONF_VERIFY_SSL,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from yarl import URL
@@ -85,3 +86,10 @@ def unique_names(things: Iterable[tuple[str, str]]) -> dict[str, str]:
 def id_of_name(names: Mapping[str, str], name: str) -> str | None:
     """Return the id that has a name."""
     return next((thing_id for thing_id, known in names.items() if known == name), None)
+
+
+@callback
+def entry_of(hass: HomeAssistant, ledfx_id: str) -> ConfigEntry | None:
+    """Return the entry of a LedFx. One that somebody ignored has none."""
+    entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, ledfx_id)
+    return None if entry is None or entry.source == SOURCE_IGNORE else entry

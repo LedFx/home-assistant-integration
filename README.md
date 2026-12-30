@@ -490,9 +490,13 @@ or add the name in LedFx's settings.
 other. Stop one of them, take the line `instance_id` out of its `config.json`, and start it
 again.
 
-**Another LedFx answers at this address.** LedFx has moved, or somebody imported the
-settings of another LedFx. If it moved, choose **Reconfigure** in the menu of the entry and
-enter the new address. Otherwise delete the entry and add LedFx again.
+**LedFx has been reinstalled or reset.** Home Assistant no longer recognizes it. Open
+**Settings**, then **Repairs**, and reconnect. Lights and scenes that are still in LedFx keep
+their names, rooms and automations. To get your old LedFx settings back, import them in LedFx
+first. If LedFx moved to a new address, choose **Reconfigure** in the menu of the entry.
+
+**This version of the integration can't read LedFx.** Update both. Test builds of LedFx can
+lack something that the integration needs.
 
 **The app isn't offered.** Restart the LedFx app, then choose **Add integration** again. If
 the app gets another port, Home Assistant follows it by itself.

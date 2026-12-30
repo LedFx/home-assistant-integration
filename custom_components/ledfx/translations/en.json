@@ -5,6 +5,7 @@
       "another_ledfx": "This is another LedFx than before. Add it as a new one instead.",
       "cannot_connect": "Could not connect to LedFx: {reason}",
       "refused": "LedFx refused: {reason}",
+      "replaced": "{name} has been reinstalled or reset. To reconnect, open Settings, then Repairs.",
       "safe_mode": "LedFx could not read its settings and runs in safe mode. Open LedFx's page to mend that, then try again.",
       "same_id": "The LedFx at {new} has the same id as the one at {known}. That happens when the settings of one were copied to the other. To give one of them a new id, stop it, remove the line \"instance_id\" from its config.json, and start it again.",
       "too_old": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
@@ -174,7 +175,7 @@
       "message": "All lights are off in LedFx. Turn on \"All lights\" first."
     },
     "another_ledfx": {
-      "message": "Another LedFx answers at this address. Reconfigure the entry if LedFx has moved."
+      "message": "LedFx has been reinstalled or reset, so Home Assistant no longer recognizes it. To reconnect, open Settings, then Repairs. If LedFx moved to a new address, use Reconfigure instead."
     },
     "cannot_connect": {
       "message": "Could not connect to LedFx: {reason}"
@@ -185,6 +186,9 @@
     "no_effect_runs": {
       "message": "The light runs no effect. Say which one to start."
     },
+    "not_understood": {
+      "message": "This version of the integration can't read LedFx {version}. Update both. ({reason})"
+    },
     "refused": {
       "message": "LedFx refused: {reason}"
     },
@@ -193,6 +197,9 @@
     },
     "scene_not_complete": {
       "message": "LedFx could not set every light of the scene {scene}. {lights}"
+    },
+    "set_up_twice": {
+      "message": "LedFx has been reinstalled or reset, and is already set up in another entry. Delete this entry."
     },
     "too_old": {
       "message": "This is LedFx {version}. The integration needs LedFx {minimum} or newer."
@@ -223,6 +230,21 @@
         }
       },
       "title": "Home Assistant shows the lights of LedFx twice"
+    },
+    "new_ledfx": {
+      "fix_flow": {
+        "abort": {
+          "already_configured": "This LedFx is already set up in another entry. Delete the entry that no longer works.",
+          "cannot_connect": "LedFx doesn't answer. Try again when it runs."
+        },
+        "step": {
+          "confirm": {
+            "description": "{name} has been reinstalled or reset, so Home Assistant no longer recognizes it.\n\nSubmit to reconnect. Lights and scenes that are no longer in LedFx will be removed from Home Assistant. The rest keep their names, rooms and automations.\n\n**Want your old LedFx settings back?** Import them in LedFx first, and this message goes away by itself.\n\n**Did LedFx move to a new address?** Close this and use **Reconfigure** instead.",
+            "title": "Reconnect to LedFx?"
+          }
+        }
+      },
+      "title": "LedFx has been reinstalled or reset"
     }
   },
   "services": {

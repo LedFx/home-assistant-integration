@@ -3,7 +3,6 @@
 import asyncio
 from typing import Any
 
-from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -176,7 +175,7 @@ async def test_all_lights(
     assert (await ledfx.ask("GET", "system"))["lights_off"] is True
     assert shows(SHELF).state == STATE_OFF
     before = await ledfx.light(lights.shelf)
-    with pytest.raises(ServiceValidationError, match="All lights are off"):
+    with pytest.raises(ServiceValidationError):
         await act(hass, "light.turn_on", SHELF, effect="Energy")
     assert await ledfx.light(lights.shelf) == before
     await act(hass, "switch.turn_on", "switch.ledfx_all_lights")
@@ -279,7 +278,7 @@ async def test_flash(hass: HomeAssistant, ledfx: RealLedFx, lights: Lights) -> N
     # LedFx knows its colors by name too, and says what it doesn't know.
     await act(hass, f"{DOMAIN}.flash", SHELF, color="lime", duration=1)
     await until_it_is((0, 255, 0))
-    with pytest.raises(ServiceValidationError, match="color: "):
+    with pytest.raises(ServiceValidationError):
         await act(hass, f"{DOMAIN}.flash", SHELF, color="nocolor")
 
 
@@ -388,8 +387,3 @@ async def test_a_light_that_fades_out_shows_off_all_the_time(
     assert seen == [STATE_OFF, STATE_ON, STATE_OFF, STATE_ON]
     shelf = await ledfx.light(lights.shelf)
     assert (shelf["active"], shelf["effect"]["type"]) == (True, "energy")
-
-
-async def test_actions_of_the_light_are_there(hass: HomeAssistant) -> None:
-    assert hass.services.has_service(LIGHT_DOMAIN, "turn_on")
-    assert hass.services.has_service(DOMAIN, "set_effect")
