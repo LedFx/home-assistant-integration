@@ -1,22 +1,13 @@
 # LedFx for Home Assistant
 
-> **This is a release candidate** until LedFx 3.0.0 is out: nearly finished, for people who
-> want to try it now. It needs LedFx 3.0.0rc1 or newer. Make a backup of Home Assistant
-> first. The next candidates and 1.0.0 then come as updates.
->
-> Tell us how it goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), also when
-> everything works. Nobody has tried yet to
-> [give the lights to another program](#give-the-lights-to-another-program).
-
 [LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
 integration brings its lights, effects and scenes to Home Assistant, so that your
 automations can use them: start a scene when the music starts, turn the lights off with
 the rest of the house, or make a strip red when somebody rings.
 
-It needs **LedFx 3.0.0** (or its candidate) and **Home Assistant 2026.11**, or newer. LedFx
-runs on a computer in your network or as
-[an app of Home Assistant](https://github.com/LedFx/home-assistant-app). What LedFx tells
-Home Assistant stays in your network.
+It needs **LedFx 3.0.0** and **Home Assistant 2026.11**, or newer. LedFx runs on a computer in
+your network or as [an app of Home Assistant](https://github.com/LedFx/home-assistant-app).
+What LedFx tells Home Assistant stays in your network.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -67,8 +58,7 @@ A light with the effect Blender is one light, with the three effects that it mix
 them on LedFx's page: until it has all three, the light stays dark. Save them there as a
 preset, and Home Assistant can start that mix.
 
-A light that a Blender shows as **Another light** is here like any other. LedFx 3.0.0rc1 still
-left out those without LEDs.
+A light that a Blender shows as **Another light** is here like any other.
 
 LedFx itself is a device too:
 
@@ -135,7 +125,7 @@ Which one to take for a doorbell or an alarm:
 
 If Home Assistant also has the WLED itself, there are two lights: that of WLED controls the
 WLED, and that of LedFx what LedFx plays there. The pages of the two devices show each other
-under **Linked devices**, if LedFx is newer than 3.0.0rc1.
+under **Linked devices**.
 
 Home Assistant makes the entity IDs, and the second of two with the same name gets `_2`, such
 as `light.boombox_2`. For a clearer one, open the device of LedFx's light, rename it, such as
