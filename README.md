@@ -67,10 +67,8 @@ A light with the effect Blender is one light, with the three effects that it mix
 them on LedFx's page: until it has all three, the light stays dark. Save them there as a
 preset, and Home Assistant can start that mix.
 
-A light without LEDs that a Blender shows as **Another light** isn't there. Once no Blender
-shows it, it comes back with the same entity ID. The page of LedFx 2 made such lights for each
-Blender, such as `wall-mask`. The update to LedFx 3 removes them. If it kept one, that one
-stays away until you change its name or its icon in LedFx.
+A light that a Blender shows as **Another light** is here like any other. LedFx 3.0.0rc1 still
+left out those without LEDs.
 
 LedFx itself is a device too:
 
