@@ -460,11 +460,39 @@ async def test_reconfigure_to_another_ledfx(
 ) -> None:
     before = dict(entry.data)
     ledfx.system["id"] = "another"
+    # At the old address, the repair asks whether to use it.
+    result = await answer(
+        hass, await entry.start_reconfigure_flow(hass), form_for(ledfx)
+    )
+    assert result["reason"] == "replaced"
+    await ledfx.serve()
     result = await answer(
         hass, await entry.start_reconfigure_flow(hass), form_for(ledfx)
     )
     assert result["reason"] == "another_ledfx"
     assert entry.data == before
+
+
+async def test_by_hand_where_another_ledfx_was(
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+) -> None:
+    ledfx.system["id"] = "another"
+    result = await answer(hass, await start(hass), form_for(ledfx))
+    assert result["reason"] == "replaced"
+    assert hass.config_entries.async_entries(DOMAIN) == [entry]
+
+
+async def test_app_that_was_installed_anew_with_another_port(
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+) -> None:
+    hass.config_entries.async_update_entry(entry, data=data_for(ledfx, app=SLUG))
+    await ledfx.stop()
+    await ledfx.serve()
+    ledfx.system["id"] = "another"
+    result = await announce(hass, ledfx)
+    assert result["reason"] == "replaced"
+    assert entry.data == data_for(ledfx, app=SLUG)
+    assert entry.unique_id == LEDFX_ID
 
 
 async def test_reauth(

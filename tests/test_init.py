@@ -1,6 +1,7 @@
 """Tests of the setup, of the connection, and of what is stored."""
 
 import logging
+from unittest.mock import patch
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import (
@@ -20,6 +21,7 @@ from pytest_homeassistant.components.diagnostics import get_diagnostics_for_conf
 from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.ledfx import coordinator
+from custom_components.ledfx.api import LedFxClient
 from custom_components.ledfx.const import CONF_APP, DOMAIN
 
 from .conftest import SetUp, Wait, data_for, ends_a_websocket
@@ -84,7 +86,7 @@ async def test_restart_of_ledfx(
     ("change", "reason"),
     [
         ({"id": None, "config_error": "Could not read it"}, "runs in safe mode"),
-        ({"id": "another"}, "Another LedFx answers"),
+        ({"id": "another"}, "LedFx has been reinstalled or reset"),
     ],
 )
 async def test_log_says_why_it_does_not_come_back(
@@ -145,6 +147,29 @@ async def test_another_ledfx_at_the_address(
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert entry.error_reason_translation_key == "another_ledfx"
+
+
+async def test_an_answer_without_what_it_should_have(
+    hass: HomeAssistant, ledfx: FakeLedFx, entry: MockConfigEntry
+) -> None:
+    """Such as from a LedFx that isn't released, or one that is much newer."""
+    with patch.object(LedFxClient, "virtuals", return_value=[{"id": SHELF}]):
+        await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.error_reason_translation_key == "not_understood"
+    placeholders = entry.error_reason_translation_placeholders
+    assert placeholders == {"version": "3.0.0", "reason": "KeyError('blender_helper')"}
+
+
+@ends_a_websocket
+async def test_a_change_without_what_it_should_have(
+    hass: HomeAssistant, ledfx: FakeLedFx, loaded: MockConfigEntry, wait_for: Wait
+) -> None:
+    with patch.object(LedFxClient, "virtual", return_value={"id": SHELF}):
+        await ledfx.tell("virtual", SHELF)
+        await wait_for(lambda: not loaded.runtime_data.last_update_success)
+    # It connects anew, and reads everything.
+    await wait_for(lambda: loaded.runtime_data.last_update_success)
 
 
 async def test_too_old(

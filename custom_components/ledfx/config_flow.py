@@ -344,6 +344,8 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _finish(self) -> ConfigFlowResult:
         """Store what works, in a new entry or in the one that asked."""
         if self.source in (SOURCE_REAUTH, SOURCE_RECONFIGURE):
+            if self.source == SOURCE_RECONFIGURE:
+                await self._abort_if_it_replaced(self._get_reconfigure_entry())
             self._abort_if_unique_id_mismatch(reason="another_ledfx")
             entry = (
                 self._get_reauth_entry()
@@ -363,6 +365,8 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         if entry is None or entry.source == SOURCE_IGNORE:
             self._abort_if_unique_id_configured()
+            for other in self._async_current_entries(include_ignore=False):
+                await self._abort_if_it_replaced(other)
             return
         updates: dict[str, Any] | None = None
         if _address(entry.data) == _address(self._data) or not (
@@ -373,6 +377,23 @@ class LedFxConfigFlow(ConfigFlow, domain=DOMAIN):
             # The way that somebody chose stays, but the app isn't offered again.
             updates = {CONF_APP: app}
         self._abort_if_unique_id_configured(updates=updates)
+
+    async def _abort_if_it_replaced(self, entry: ConfigEntry) -> None:
+        """Abort for a LedFx that took the place of an entry's.
+
+        That is so at the same address, and for the same app. The entry then asks in a
+        repair whether to use it.
+        """
+        if entry.unique_id in (None, self.unique_id) or entry.disabled_by:
+            return
+        if _address(entry.data) != _address(self._data):
+            app = self._data[CONF_APP]
+            if app is None or entry.data.get(CONF_APP) != app:
+                return
+            if not await self._still_answers(entry):  # the app has another port too
+                self.hass.config_entries.async_update_entry(entry, data=self._data)
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        raise AbortFlow("replaced", {"name": entry.title})
 
     async def _still_answers(self, entry: ConfigEntry) -> bool:
         """Whether an entry's LedFx is still at its address.
