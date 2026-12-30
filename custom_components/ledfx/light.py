@@ -3,12 +3,10 @@
 from typing import Any, override
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_EFFECT,
-    ATTR_RGB_COLOR,
     ColorMode,
     LightEntity,
     LightEntityFeature,
+    LightServiceArgument,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -135,18 +133,20 @@ class LedFxLight(LedFxLightEntity, LightEntity):
         virtual = self.virtual
         effect_type: str | None = None
         config: JsonObjectType | None = None
-        if ATTR_EFFECT in kwargs:
-            effect_type = self._effect_type(kwargs[ATTR_EFFECT])
-        elif ATTR_RGB_COLOR in kwargs:
+        if LightServiceArgument.EFFECT in kwargs:
+            effect_type = self._effect_type(kwargs[LightServiceArgument.EFFECT])
+        elif LightServiceArgument.RGB_COLOR in kwargs:
             effect_type = _COLOR_EFFECT
-            config = {"color": f"#{color_rgb_to_hex(*kwargs[ATTR_RGB_COLOR])}"}
+            config = {
+                "color": f"#{color_rgb_to_hex(*kwargs[LightServiceArgument.RGB_COLOR])}"
+            }
         elif virtual["effect"] is None and virtual["last_effect_id"] is None:
             effect_type = _COLOR_EFFECT  # it never ran one that it could go on with
         client = self.coordinator.client
         async with errors_for_people():
             # First, so that a light doesn't flash up at its old brightness.
-            if ATTR_BRIGHTNESS in kwargs or effect_type is None:
-                brightness = kwargs.get(ATTR_BRIGHTNESS)
+            if LightServiceArgument.BRIGHTNESS in kwargs or effect_type is None:
+                brightness = kwargs.get(LightServiceArgument.BRIGHTNESS)
                 await client.update_virtual(
                     self.virtual_id,
                     active=True if effect_type is None else None,
