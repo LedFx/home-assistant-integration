@@ -28,6 +28,6 @@ body:
     attributes:
       label: Diagnostics
       description: |
-        Under **Settings > Devices & services > LedFx**, open the menu of the entry, select
-        **Download diagnostics** and drop the file here. It has no addresses and no token in
-        it. If the setup doesn't work, paste what the log of Home Assistant says about LedFx.
+        Under **Settings > Devices & services > LedFx**, open the entry's menu, choose
+        **Download diagnostics** and drop the file here. It contains no addresses or
+        tokens. If the setup doesn't work, paste what Home Assistant's log says about LedFx.
