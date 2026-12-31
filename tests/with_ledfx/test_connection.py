@@ -4,6 +4,7 @@ from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
+import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant.components.repairs import (
@@ -12,6 +13,7 @@ from pytest_homeassistant.components.repairs import (
 )
 from pytest_homeassistant.typing import ClientSessionGenerator
 
+from custom_components.ledfx import coordinator
 from custom_components.ledfx.const import DOMAIN
 
 from ..conftest import Wait, ends_a_websocket
@@ -19,6 +21,12 @@ from .conftest import Lights, Shows
 from .real_ledfx import RealLedFx
 
 SHELF = "light.shelf"
+
+
+@pytest.fixture(autouse=True)
+def soon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Try each second, as LedFx can take longer to start than wait_for waits."""
+    monkeypatch.setattr(coordinator, "_RECONNECT_AFTER_AT_MOST_SECONDS", 1)
 
 
 @ends_a_websocket
