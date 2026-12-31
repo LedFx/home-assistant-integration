@@ -16,7 +16,7 @@ HERE = Path(__file__).parent
 CUT = HERE.parent / "tests" / "ledfx-api.json"
 # Of the unions: the effects, devices and kinds of schemas that the tests don't use.
 NOT_USED = re.compile(
-    r"Effect(Config|State)_(?!(rainbow|single_color|plasma2d|blender)$)"
+    r"Effect(Config|State)_(?!(rainbow|single_color|plasma2d|blender|texter2d)$)"
     r"|Device_(?!wled$)"
     r"|(Device|Integration|Hub|AudioServer|NowPlaying|Config)Schema$"
 )
@@ -49,7 +49,15 @@ OPERATIONS = {
     "/api/v2/integrations/{integration_id}": ["delete"],
     "/api/v2/clients": ["get"],
 }
-MESSAGES = ["Hello", "Ok", "JoinClients", "SubscribeChanges", "Changes"]
+MESSAGES = [
+    "Hello",
+    "Ok",
+    "JoinClients",
+    "SubscribeChanges",
+    "Changes",
+    "SubscribeSongPart",
+    "SongPartHeard",
+]
 ONLY_FOR_PEOPLE = {
     "discriminator",
     "description",

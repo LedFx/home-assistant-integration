@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.ledfx import api as client
 from custom_components.ledfx.coordinator import _RESOURCES
+from custom_components.ledfx.sensor import _SONG_PARTS
 
 from .ledfx_api import READS, LedFxApi
 
@@ -35,6 +36,14 @@ def test_ledfx_tells_of_changes(ledfx_api: LedFxApi) -> None:
     notices = ledfx_api.message("Changes")["properties"]["changes"]
     assert ledfx_api.unlike(notices, list[client.Notice]) == []
     assert set(ledfx_api.message("Resource")["enum"]) >= _RESOURCES
+
+
+def test_ledfx_tells_the_part_of_a_song(ledfx_api: LedFxApi) -> None:
+    schema = ledfx_api.message("SongPartHeard")
+    assert ledfx_api.unlike(schema, client.SongPartHeard) == []
+    parts = ledfx_api.message("SongPartHeard")["properties"]["part"]
+    known = next(part["enum"] for part in parts["anyOf"] if "enum" in part)
+    assert set(known) == set(_SONG_PARTS)
 
 
 def _without(api: LedFxApi, name: str, field: str) -> LedFxApi:

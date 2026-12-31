@@ -12,6 +12,7 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
     STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -25,7 +26,7 @@ from custom_components.ledfx.api import LedFxClient
 from custom_components.ledfx.const import CONF_APP, DOMAIN, LOGGER
 
 from .conftest import SetUp, Wait, data_for, ends_a_websocket
-from .fake_ledfx import LEDFX_ID, SHELF, TOKEN, FakeLedFx
+from .fake_ledfx import LEDFX_ID, MATRIX, SHELF, TOKEN, FakeLedFx
 
 
 def shelf(hass: HomeAssistant) -> str | None:
@@ -85,6 +86,42 @@ async def test_restart_of_ledfx(
     )
     assert hub.sw_version == "3.1.0"
     assert_nothing_twice(caplog)
+
+
+@ends_a_websocket
+async def test_part_of_the_song(
+    hass: HomeAssistant,
+    ledfx: FakeLedFx,
+    entry: MockConfigEntry,
+    set_up: SetUp,
+    wait_for: Wait,
+) -> None:
+    """LedFx works it out only for somebody who switched the sensor on."""
+    sensor = "sensor.ledfx_part_of_the_song"
+
+    async def shows(state: str) -> None:
+        await wait_for(lambda: (now := hass.states.get(sensor)) and now.state == state)
+
+    await set_up(entry)
+    assert hass.states.get(sensor) is None
+    assert not ledfx.song_part_followers
+    er.async_get(hass).async_update_entity(sensor, disabled_by=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await shows(STATE_UNKNOWN)
+    for part in ("build", "drop"):
+        await ledfx.play(part)
+        await shows(part)
+    await ledfx.play("solo")  # of a later LedFx
+    await shows(STATE_UNKNOWN)
+    await ledfx.play("breakdown")
+    await shows("breakdown")
+    # It asks again after a restart of LedFx, and an old part doesn't stay.
+    ledfx.song_part = None
+    await ledfx.hang_up()
+    await shows(STATE_UNAVAILABLE)
+    await shows(STATE_UNKNOWN)
+    await ledfx.play("drop")
+    await shows("drop")
 
 
 @ends_a_websocket
@@ -262,6 +299,16 @@ async def test_diagnostics_have_no_secret(
     )
     address = "aa:bb:cc:dd:ee:ff"
     ledfx.devices[0]["mac_address"] = address
+    ledfx.devices[0]["trouble"] = {
+        "code": None,
+        "reason": "No answer from 192.0.2.8.",
+        "message": None,
+        "since": "2026-12-31T10:00:00Z",
+    }
+    ledfx.virtuals[MATRIX]["effect"] = {
+        "type": "texter2d",
+        "config": {"text": "The cake is ready"},
+    }
     await set_up(entry)
     [shelf] = dr.async_get(hass).async_get_devices(
         connections={(dr.CONNECTION_NETWORK_MAC, address)}
@@ -270,8 +317,8 @@ async def test_diagnostics_have_no_secret(
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, entry)
     assert diagnostics["ledfx"]["system"]["version"] == "3.0.0"
     text = str(diagnostics)
-    known = (TOKEN, entry.data[CONF_HOST], "192.0.2.7", "localhost", address, "A song")
-    for private in known:
+    known = (TOKEN, entry.data[CONF_HOST], "192.0.2.", "localhost", address)
+    for private in (*known, "A song", "The cake"):
         assert private not in text
 
 

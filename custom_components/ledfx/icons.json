@@ -13,6 +13,11 @@
         "default": "mdi:led-strip-variant"
       }
     },
+    "notify": {
+      "message": {
+        "default": "mdi:message-text"
+      }
+    },
     "number": {
       "brightness": {
         "default": "mdi:brightness-6"
@@ -43,6 +48,14 @@
       },
       "song": {
         "default": "mdi:music"
+      },
+      "song_part": {
+        "default": "mdi:music-circle",
+        "state": {
+          "breakdown": "mdi:trending-down",
+          "build": "mdi:trending-up",
+          "drop": "mdi:firework"
+        }
       }
     },
     "switch": {
@@ -51,6 +64,9 @@
         "state": {
           "off": "mdi:lightbulb-group-off"
         }
+      },
+      "changes_in_silence": {
+        "default": "mdi:volume-off"
       },
       "pause_playlist": {
         "default": "mdi:pause"

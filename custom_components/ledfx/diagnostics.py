@@ -16,6 +16,8 @@ _PRIVATE: Final = {
     CONF_TOKEN,
     "hosts",
     "mac_addresses",
+    "reason",  # why a device can't be reached, with its address
+    "text",  # what a matrix shows, such as a message
     "track",  # the song that somebody hears
     "url",
 }

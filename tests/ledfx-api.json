@@ -220,6 +220,9 @@
             },
             {
              "$ref": "#/components/schemas/EffectState_single_color"
+            },
+            {
+             "$ref": "#/components/schemas/EffectState_texter2d"
             }
            ]
           },
@@ -932,6 +935,12 @@
       "minimum": 0,
       "type": "integer"
      },
+     "beat_hold_s": {
+      "default": 2.0,
+      "maximum": 10.0,
+      "minimum": 0.5,
+      "type": "number"
+     },
      "beat_oscillator_source": {
       "default": "beats",
       "enum": [
@@ -1051,6 +1060,11 @@
       "maximum": 200,
       "minimum": 0,
       "type": "integer"
+     },
+     "beat_hold_s": {
+      "maximum": 10.0,
+      "minimum": 0.5,
+      "type": "number"
      },
      "beat_oscillator_source": {
       "enum": [
@@ -1309,9 +1323,6 @@
       "minimum": 1,
       "type": "integer"
      },
-     "scan_on_startup": {
-      "type": "boolean"
-     },
      "sendspin_always_on": {
       "type": "boolean"
      },
@@ -1433,9 +1444,6 @@
       "maximum": 120,
       "minimum": 1,
       "type": "integer"
-     },
-     "scan_on_startup": {
-      "type": "boolean"
      },
      "sendspin_always_on": {
       "type": "boolean"
@@ -2162,6 +2170,181 @@
     },
     "type": "object"
    },
+   "EffectConfig_texter2d": {
+    "properties": {
+     "advanced": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "alpha": {
+      "type": "boolean"
+     },
+     "background_brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "background_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "background_mode": {
+      "enum": [
+       "additive",
+       "overwrite"
+      ],
+      "type": "string"
+     },
+     "blur": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "brightness": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "deep_diag": {
+      "type": "boolean"
+     },
+     "diag": {
+      "type": "boolean"
+     },
+     "dump": {
+      "type": "boolean"
+     },
+     "flip": {
+      "type": "boolean"
+     },
+     "flip_horizontal": {
+      "type": "boolean"
+     },
+     "flip_vertical": {
+      "type": "boolean"
+     },
+     "font": {
+      "enum": [
+       "Roboto Regular",
+       "Roboto Bold",
+       "Roboto Black",
+       "Technique",
+       "8bitOperatorPlus8",
+       "Press Start 2P",
+       "Blade-5x8"
+      ],
+      "type": "string"
+     },
+     "gradient": {
+      "format": "gradient",
+      "type": "string"
+     },
+     "gradient_roll": {
+      "maximum": 10,
+      "minimum": 0,
+      "type": "number"
+     },
+     "gradient_roll_bass": {
+      "maximum": 10,
+      "minimum": 0,
+      "type": "number"
+     },
+     "gradient_source": {
+      "enum": [
+       "auto",
+       "manual",
+       "album"
+      ],
+      "type": "string"
+     },
+     "height_percent": {
+      "maximum": 150,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "impulse_decay": {
+      "maximum": 0.3,
+      "minimum": 0.01,
+      "type": "number"
+     },
+     "mirror": {
+      "type": "boolean"
+     },
+     "multiplier": {
+      "maximum": 10,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "option_1": {
+      "type": "boolean"
+     },
+     "option_2": {
+      "type": "boolean"
+     },
+     "resize_method": {
+      "enum": [
+       "Fastest",
+       "Fast",
+       "Slow"
+      ],
+      "type": "string"
+     },
+     "rotate": {
+      "maximum": 3,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "scroll_direction": {
+      "enum": [
+       "Right to Left",
+       "Left to Right"
+      ],
+      "type": "string"
+     },
+     "speed_option_1": {
+      "maximum": 3,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "test": {
+      "type": "boolean"
+     },
+     "text": {
+      "maxLength": 8192,
+      "type": "string"
+     },
+     "text_color": {
+      "format": "color",
+      "type": "string"
+     },
+     "text_effect": {
+      "enum": [
+       "Side Scroll",
+       "Spokes",
+       "Carousel",
+       "Wave",
+       "Pulse",
+       "Fade"
+      ],
+      "type": "string"
+     },
+     "use_gradient": {
+      "type": "boolean"
+     },
+     "value_option_1": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     }
+    },
+    "type": "object"
+   },
    "EffectPartBody": {
     "additionalProperties": false,
     "properties": {
@@ -2184,6 +2367,10 @@
        },
        {
         "$ref": "#/components/schemas/EffectConfig_single_color",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_texter2d",
         "unevaluatedProperties": false
        },
        {
@@ -2273,6 +2460,9 @@
        },
        {
         "$ref": "#/components/schemas/EffectState_single_color"
+       },
+       {
+        "$ref": "#/components/schemas/EffectState_texter2d"
        }
       ]
      },
@@ -2382,6 +2572,10 @@
         "unevaluatedProperties": false
        },
        {
+        "$ref": "#/components/schemas/EffectConfig_texter2d",
+        "unevaluatedProperties": false
+       },
+       {
         "$ref": "#/components/schemas/SavedEffectSettings"
        }
       ]
@@ -2423,6 +2617,10 @@
        },
        {
         "$ref": "#/components/schemas/EffectConfig_single_color",
+        "unevaluatedProperties": false
+       },
+       {
+        "$ref": "#/components/schemas/EffectConfig_texter2d",
         "unevaluatedProperties": false
        },
        {
@@ -2566,6 +2764,9 @@
          },
          {
           "$ref": "#/components/schemas/EffectState_single_color"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_texter2d"
          }
         ]
        },
@@ -2730,6 +2931,62 @@
      },
      "type": {
       "const": "single_color",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "config"
+    ],
+    "type": "object"
+   },
+   "EffectState_texter2d": {
+    "properties": {
+     "config": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/EffectConfig_texter2d"
+       }
+      ],
+      "required": [
+       "blur",
+       "flip",
+       "mirror",
+       "brightness",
+       "background_color",
+       "background_brightness",
+       "diag",
+       "gradient_source",
+       "gradient",
+       "gradient_roll",
+       "gradient_roll_bass",
+       "flip_horizontal",
+       "flip_vertical",
+       "rotate",
+       "test",
+       "dump",
+       "background_mode",
+       "alpha",
+       "option_1",
+       "option_2",
+       "value_option_1",
+       "font",
+       "text",
+       "height_percent",
+       "text_color",
+       "resize_method",
+       "text_effect",
+       "deep_diag",
+       "use_gradient",
+       "impulse_decay",
+       "multiplier",
+       "speed_option_1",
+       "scroll_direction"
+      ],
+      "type": "object"
+     },
+     "type": {
+      "const": "texter2d",
       "type": "string"
      }
     },
@@ -4394,6 +4651,9 @@
          },
          {
           "$ref": "#/components/schemas/EffectState_single_color"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_texter2d"
          }
         ]
        },
@@ -4586,6 +4846,9 @@
          },
          {
           "$ref": "#/components/schemas/EffectState_single_color"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_texter2d"
          }
         ]
        },
@@ -5406,6 +5669,9 @@
          },
          {
           "$ref": "#/components/schemas/EffectState_single_color"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_texter2d"
          }
         ]
        },
@@ -5862,6 +6128,9 @@
          },
          {
           "$ref": "#/components/schemas/EffectState_single_color"
+         },
+         {
+          "$ref": "#/components/schemas/EffectState_texter2d"
          }
         ]
        },
@@ -6179,6 +6448,42 @@
    ],
    "type": "object"
   },
+  "SongPartHeard": {
+   "properties": {
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "part": {
+     "anyOf": [
+      {
+       "enum": [
+        "normal",
+        "build",
+        "drop",
+        "breakdown"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "type": {
+     "const": "song_part",
+     "default": "song_part",
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "part"
+   ],
+   "type": "object"
+  },
   "SubscribeChanges": {
    "additionalProperties": false,
    "properties": {
@@ -6205,6 +6510,25 @@
     },
     "type": {
      "const": "subscribe_changes",
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type"
+   ],
+   "type": "object"
+  },
+  "SubscribeSongPart": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "maximum": 4294967295,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "type": {
+     "const": "subscribe_song_part",
      "type": "string"
     }
    },

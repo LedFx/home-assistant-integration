@@ -4,6 +4,7 @@ from abc import abstractmethod
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -25,6 +26,7 @@ async def async_setup_entry(
             LedFxAllLights(entry.runtime_data, "all_lights"),
             LedFxSending(entry.runtime_data, "send_to_the_lights"),
             LedFxPausePlaylist(entry.runtime_data, "pause_playlist"),
+            LedFxChangesInSilence(entry.runtime_data, "changes_in_silence"),
         ]
     )
 
@@ -98,3 +100,23 @@ class LedFxPausePlaylist(LedFxPlayerEntity, LedFxSwitch):
     @override
     async def _set(self, on: bool) -> None:
         await self.coordinator.client.pause_playlist(on)
+
+
+class LedFxChangesInSilence(LedFxSwitch):
+    """On has LedFx change the lights once the sound has stopped, until it is back.
+
+    What it does then, and after how long, is chosen on LedFx's page.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_translation_key = "changes_in_silence"
+    _resource = "config"
+
+    @property
+    @override
+    def is_on(self) -> bool:
+        return self.coordinator.data.config["silence_scene"].get("enabled", False)
+
+    @override
+    async def _set(self, on: bool) -> None:
+        await self.coordinator.client.set_changes_in_silence(on)

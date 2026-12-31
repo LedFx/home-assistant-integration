@@ -104,12 +104,29 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "problem": {
+        "state_attributes": {
+          "reason": {
+            "name": "Reason"
+          },
+          "since": {
+            "name": "Since"
+          }
+        }
+      }
+    },
     "button": {
       "next_scene": {
         "name": "Next scene"
       },
       "previous_scene": {
         "name": "Previous scene"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
       }
     },
     "number": {
@@ -151,11 +168,23 @@
             "name": "Artist"
           }
         }
+      },
+      "song_part": {
+        "name": "Part of the song",
+        "state": {
+          "breakdown": "Breakdown",
+          "build": "Build-up",
+          "drop": "Drop",
+          "normal": "Normal"
+        }
       }
     },
     "switch": {
       "all_lights": {
         "name": "All lights"
+      },
+      "changes_in_silence": {
+        "name": "Change the lights when the sound stops"
       },
       "pause_playlist": {
         "name": "Pause playlist"

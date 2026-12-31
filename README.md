@@ -55,13 +55,15 @@ is `0.0.0.0`. That's the default.
 
 ## What you get
 
-Each LedFx light (each virtual, in its API) is a device with three entities:
+Each LedFx light (each virtual, in its API) is a device with these entities:
 
 | Entity | What it does |
 |---|---|
 | Light | On and off, brightness, and the effect. Choosing a color starts the Single Color effect |
 | Preset | The preset of the running effect |
 | Gradient | The colors of the running effect: one of LedFx's gradients, or one of your own. About two in three effects have one. For the others it's unavailable, and if the colors don't match any gradient, it's unknown |
+| Problem | On when LedFx can't reach the light, such as a WLED without power. Its attributes say why and since when. LedFx only notices while it sends to the light, which can take half a minute, and only for types that answer, such as WLED. For the others it's unknown |
+| Message | Only on a matrix: [scrolls a text across it](#messages-on-a-matrix) |
 
 A light running the Blender effect is one light, with the three effects that it mixes. Choose
 those on LedFx's page: until all three are set, the light stays dark. Save them there as a
@@ -85,6 +87,8 @@ LedFx itself is a device too:
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
 | Song | The title of the song that's playing, with its artist and album as attributes. LedFx has to get it from [a player or a server](https://docs.ledfx.app/en/latest/settings/now_playing.html), such as Music Assistant or Spotify |
+| Part of the song | Whether LedFx hears a build-up, a drop, a breakdown or a normal part, about a second after it starts. It's unknown while LedFx hears nothing. LedFx has to work this out all the time, so the sensor is disabled until you enable it on LedFx's device page |
+| Change the lights when the sound stops | The switch of the same name in LedFx's settings. What the lights then do, and after how long, you choose there |
 | Update | Whether there's a newer LedFx, and what's new in it. LedFx only asks GitHub about this if you switched on **Check for updates** in its settings. Until then it's unknown, and Home Assistant never makes LedFx ask. The LedFx app has its own update entity instead of this one |
 
 Lights, scenes and presets that you add, rename or delete in LedFx change here at once. A
@@ -130,6 +134,20 @@ Which one to use for a doorbell or an alarm:
 | A short signal on the lights that are on | `ledfx.flash`. Lights that are off stay off, and it doesn't fail even if they all are |
 | A signal on every light, including ones that are off | `ledfx.set_effect` with `restore_after`. A light that was off turns off again |
 | An effect other than a plain color, or longer than a minute | `ledfx.set_effect` with `restore_after` |
+
+### Messages on a matrix
+
+A light with more than one row has the entity **Message**. Send it a text with the action
+`notify.send_message`. The text scrolls across once, then the light goes back to what it was
+showing before, or turns off if it was off.
+
+- A new message replaces one that's still scrolling.
+- It shows Latin, Greek and Cyrillic letters, but no emoji.
+- LedFx replaces `{title}`, `{artist}` and `{album}` in a text with the song that's playing.
+- While **All lights** is off, it fails with a message.
+
+For another font, color or speed, save a preset of the Texter effect in LedFx. Then use
+`ledfx.set_effect` with that preset, your text as `text` in `settings`, and `restore_after`.
 
 ### The same light twice
 
@@ -313,6 +331,55 @@ automation:
 When a light turns red for a moment because somebody rings, the scene counts as over for that
 long. If that matters, add `for: "00:00:15"` to the second trigger.
 
+Show on a matrix that dinner is ready:
+
+```yaml
+script:
+  dinner:
+    alias: Dinner is ready
+    sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.matrix_message
+        data:
+          message: "Dinner is ready"
+```
+
+Blow fog for two seconds at each drop. Enable **Part of the song** first:
+
+```yaml
+automation:
+  - alias: Fog at the drop
+    triggers:
+      - trigger: state
+        entity_id: sensor.ledfx_part_of_the_song
+        to: "drop"
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.fog_machine
+      - delay: 2
+      - action: switch.turn_off
+        target:
+          entity_id: switch.fog_machine
+```
+
+Get a message when LedFx hasn't reached a light for five minutes:
+
+```yaml
+automation:
+  - alias: The shelf doesn't answer
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.shelf_problem
+        to: "on"
+        for: "00:05:00"
+    actions:
+      - action: notify.notify
+        data:
+          message: "{{ state_attr('binary_sensor.shelf_problem', 'reason') }}"
+```
+
 Start a playlist at sunset, and end it when everybody has left. In an automation, **No
 playlist** is `none`:
 
@@ -471,8 +538,9 @@ of connected clients, it's called "Home Assistant", followed by a few characters
 ## What it doesn't do
 
 - It doesn't find a LedFx on another computer automatically. You enter its address.
-- It doesn't add lights to LedFx, and the only LedFx settings it changes are the sound input
-  and the brightness of all lights. Use LedFx's own page for the rest.
+- It doesn't add lights to LedFx, and the only LedFx settings it changes are the sound input,
+  the brightness of all lights, and whether the lights change when the sound stops. Use
+  LedFx's own page for the rest.
 - It can't log in with a username and password to something in front of LedFx, only with a
   token.
 - The gradient is the only effect setting with its own entity. For the others, use the

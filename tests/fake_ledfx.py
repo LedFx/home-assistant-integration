@@ -36,11 +36,13 @@ NO_PARTS = dict.fromkeys(PARTS)
 Json = dict[str, Any]
 
 
-def _virtual(virtual_id: str, name: str, rows: int = 1) -> Json:
+def _virtual(virtual_id: str, name: str, device_id: str, rows: int = 1) -> Json:
     return {
         "id": virtual_id,
         "name": name,
-        "config": {"name": name, "max_brightness": 1, "rows": rows},
+        "config": {"name": name, "max_brightness": 1, "rows": rows, "rotate": 0},
+        "segments": [{"device_id": device_id, "start": 0, "end": 255, "invert": False}],
+        "pixel_count": 256,
         "active": False,
         "effect": None,
         "last_effect_id": None,
@@ -74,8 +76,8 @@ class FakeLedFx:
             "sending_paused": False,
         }
         self.virtuals = {
-            SHELF: _virtual(SHELF, "Shelf"),
-            MATRIX: _virtual(MATRIX, "Matrix", rows=16),
+            SHELF: _virtual(SHELF, "Shelf", "dev_shelf"),
+            MATRIX: _virtual(MATRIX, "Matrix", "dev_matrix", rows=16),
         }
         self.virtuals[SHELF] |= {
             "active": True,
@@ -127,7 +129,12 @@ class FakeLedFx:
             "installation": "docker",
         }
         self.now_playing: Json = {"track": None}
-        self.config: Json = {"global_brightness": 1}
+        self.config: Json = {
+            "global_brightness": 1,
+            "silence_scene": {"enabled": False},
+        }
+        self.song_part: str | None = None
+        self.song_part_followers: dict[str, int] = {}  # what they called it, by client
         self.gradients = [
             {"id": "grd_0000000002", "name": "Dancefloor", "value": "red, blue"},
             {"id": "grd_0000000004", "name": "Ocean", "value": "blue, green"},
@@ -202,6 +209,14 @@ class FakeLedFx:
                 }
             )
 
+    async def play(self, part: str | None) -> None:
+        """Hear a part of a song, and tell those that asked for it."""
+        self.song_part = part
+        for client_id, called in self.song_part_followers.items():
+            await self.sockets[client_id].send_json(
+                {"type": "song_part", "id": called, "part": part}
+            )
+
     def changes(self) -> list[tuple[str, str, Json | None]]:
         """Return what clients asked for that changes something, once."""
         asked, self.requests = self.requests, []
@@ -253,9 +268,13 @@ class FakeLedFx:
                         "client_type": said["client_type"],
                     }
                 await socket.send_json({"type": "ok", "id": said["id"]})
+                if said["type"] == "subscribe_song_part":
+                    self.song_part_followers[client_id] = said["id"]
+                    await self.play(self.song_part)
         finally:
             del self.sockets[client_id]
             self.clients.pop(client_id, None)
+            self.song_part_followers.pop(client_id, None)
         return socket
 
     def _note(self, what: str, wrong: list[str]) -> None:
