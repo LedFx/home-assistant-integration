@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   look:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       key: ${{ steps.now.outputs.key }}
@@ -48,7 +48,7 @@ jobs:
   beta:
     needs: look
     if: needs.look.outputs.passed != 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,7 +60,7 @@ jobs:
   # Only after green tests: a red night is tried again the next one.
   remember:
     needs: [look, test, beta]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - run: echo "${GITHUB_RUN_ID}" > passed.txt
