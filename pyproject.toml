@@ -19,7 +19,9 @@ dev = [
 [tool.uv]
 package = false
 exclude-newer = "14 days"
-# Home Assistant's tests don't start with a newer one than it was released with.
+# Home Assistant's tests don't start with a newer one than it was released with. Up to
+# 2026.12 they don't say so themselves. Take this out once uv.lock may have 2027.1, or
+# the lock stays at 2026.12 without a word.
 constraint-dependencies = ["habluetooth<8"]
 
 [tool.pytest.ini_options]

@@ -1,7 +1,7 @@
 name: Nightly
 
-# The tests with today's LedFx and Home Assistant. When the same ones
-# have passed together with this commit, it ends after a few seconds.
+# The tests with today's LedFx and Home Assistant, and with Home Assistant's beta. When the
+# same ones have passed together with this commit, it ends after a few seconds.
 on:
   schedule:
     - cron: "17 4 * * *"
@@ -24,10 +24,10 @@ jobs:
             echo "$GITHUB_SHA"
             docker buildx imagetools inspect ghcr.io/ledfx/ledfx:edge \
               --format '{{json .Manifest.Digest}}'
-            docker buildx imagetools inspect ghcr.io/home-assistant/home-assistant:stable \
-              --format '{{json .Manifest.Digest}}'
-            # Comes after each Home Assistant, and "test" waits for it.
-            curl -fsS --retry 3 https://pypi.org/pypi/pytest-homeassistant/json | jq -er .info.version
+            for version in stable beta; do
+              docker buildx imagetools inspect "ghcr.io/home-assistant/home-assistant:$version" \
+                --format '{{json .Manifest.Digest}}'
+            done
           } > passed.txt
           cat passed.txt
           echo "key=passed-$(sha256sum passed.txt | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -43,12 +43,23 @@ jobs:
     if: needs.look.outputs.passed != 'true' || github.event_name == 'workflow_dispatch'
     # actionlint doesn't know zizmor's "$/" yet.
     uses: ./.github/workflows/test.yml # zizmor: ignore[self-repository]
-    with:
-      nightly: true
+
+  # Weeks before people get it: what breaks, and what we use that will go.
+  beta:
+    needs: look
+    if: needs.look.outputs.passed != 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: scripts/try-home-assistant ghcr.io/ledfx/ledfx:edge beta
 
   # Only after green tests: a red night is tried again the next one.
   remember:
-    needs: [look, test]
+    needs: [look, test, beta]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -75,12 +75,13 @@ async def test_a_cut_connection(
 async def test_lights_that_are_there_through_mqtt_too(
     home: RealHomeAssistant, ledfx: LedFxOfAnImage, entry: str, becomes: Becomes
 ) -> None:
-    broker = {"broker": home.broker, "port": 1883}
     form = await home.start_flow("mqtt")
+    if form["type"] == "menu":  # since Home Assistant 2027.1
+        form = await home.fill_in(form, next_step_id="broker")
     form = await home.fill_in(
         form,
-        **broker,
-        protocol="5",
+        broker=home.broker,
+        port=1883,
         other_settings={"set_client_cert": False, "set_ca_cert": "off"},
     )
     assert form["type"] == "create_entry", form
@@ -153,12 +154,13 @@ async def test_removal_leaves_nothing(
     assert await ledfx.ask("GET", "clients") == []
 
 
-async def test_no_errors_in_the_log(home: RealHomeAssistant, entry: str) -> None:
-    """Of all tests before, but for what a cut connection causes."""
-    caused = ("Could not connect to LedFx",)
-    errors = [
-        line
-        for line in home.log().splitlines()
-        if "ERROR" in line and "ledfx" in line.lower()
-    ]
-    assert [line for line in errors if not any(c in line for c in caused)] == []
+async def test_nothing_about_us_in_the_log(home: RealHomeAssistant, entry: str) -> None:
+    """Of all tests before, but for what a cut connection causes.
+
+    A notice that we use something old asks people to report it: "please ...".
+    """
+    caused = ("could not connect to ledfx",)
+    log = home.log().lower().splitlines()
+    ours = [line for line in log if "ledfx" in line]
+    faults = [line for line in ours if " error " in line or "please" in line]
+    assert [line for line in faults if not any(c in line for c in caused)] == []
