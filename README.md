@@ -1,33 +1,33 @@
 # LedFx for Home Assistant
 
-> **This is a release candidate** until LedFx 3.0.0 is out: nearly finished, for people who
-> want to try it now. It needs LedFx 3.0.0rc1 or newer. Make a backup of Home Assistant
-> first. The next candidates and 1.0.0 then come as updates.
+> **This is a release candidate** until LedFx 3.0.0 is released: nearly finished, for people
+> who want to try it now. It needs LedFx 3.0.0rc1 or newer. Back up Home Assistant before you
+> install it. The next candidates and 1.0.0 will arrive as updates.
 >
-> Tell us how it goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), also when
-> everything works. Nobody has tried yet to
-> [give the lights to another program](#give-the-lights-to-another-program).
+> Tell us how it goes in [LedFx#2881](https://github.com/LedFx/LedFx/issues/2881), even if
+> everything works. Nobody has tried
+> [giving the lights to another program](#give-the-lights-to-another-program) yet.
 
-[LedFx](https://github.com/LedFx/LedFx) lets LED lights move with your music. This
-integration brings its lights, effects and scenes to Home Assistant, so that your
+[LedFx](https://github.com/LedFx/LedFx) makes your LED lights move with your music. This
+integration brings its lights, effects and scenes into Home Assistant, so that your
 automations can use them: start a scene when the music starts, turn the lights off with
-the rest of the house, or make a strip red when somebody rings.
+the rest of the house, or turn a strip red when somebody rings the doorbell.
 
-It needs **LedFx 3.0.0** (or its candidate) and **Home Assistant 2026.11**, or newer. LedFx
-runs on a computer in your network or as
-[an app of Home Assistant](https://github.com/LedFx/home-assistant-app). What LedFx tells
-Home Assistant stays in your network.
+It needs **LedFx 3.0.0** (or a release candidate of it) and **Home Assistant 2026.11**, or
+newer. LedFx runs on a computer on your network or as
+[a Home Assistant app](https://github.com/LedFx/home-assistant-app). What LedFx tells
+Home Assistant stays on your network.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-1. Open LedFx in the Marketplace of your Home Assistant:
+1. Open LedFx in your Home Assistant's Marketplace:
 
    [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LedFx&repository=home-assistant-integration&category=integration)
 
-   If your Marketplace doesn't know LedFx yet, it offers to add it. For that it asks you to
-   connect a GitHub account.
-2. Select **Install**. The setup opens by itself.
+   If your Marketplace doesn't list LedFx yet, connect a GitHub account when it asks you to,
+   then open the link again and add LedFx.
+2. Press **Install**. The setup opens automatically.
 3. If you closed the setup, start it again:
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ledfx)
@@ -35,124 +35,125 @@ Home Assistant stays in your network.
 
 ## Setup
 
-The setup opens after the installation. To start it later, go to **Settings > Devices &
-services**, select **Add integration** and choose **LedFx**.
+The setup opens once the integration is installed. To start it later, open **Settings >
+Devices & services**, press **Add integration** and choose **LedFx**.
 
-If LedFx runs as an app of the same Home Assistant, the setup offers it, and you only
-confirm. Otherwise you enter where it runs:
+If LedFx runs as an app in the same Home Assistant, choose **Use the app** and confirm.
+Otherwise, enter where it runs:
 
 | Field | What to enter |
 |---|---|
-| Host | The IP address or the name of the computer that LedFx runs on. You can also paste the address of LedFx's page |
+| Host | The IP address or name of the computer LedFx runs on. You can also paste the address of LedFx's page |
 | Port | The port of LedFx's page, usually 8888 |
-| Connect over HTTPS | Turn it on for a LedFx with a certificate, or behind a proxy that has one |
-| Check the certificate | Leave it on. Turn it off only for a certificate that LedFx made itself |
-| Certificate authority | The certificate of your own authority (PEM text), if you have one |
-| Access token | Asked for only if something in front of LedFx wants one. It is sent as `Authorization: Bearer …` |
+| Connect over HTTPS | Switch it on if LedFx has a certificate, or is behind a proxy that has one |
+| Check the certificate | Leave it on. Only switch it off for a certificate that LedFx made itself |
+| Certificate authority | The certificate of your own certificate authority (PEM text), if you have one |
+| Access token | You're only asked for this if something in front of LedFx requires one. It's sent as `Authorization: Bearer …` |
 
-Home Assistant can reach LedFx on another computer only if LedFx's setting **Listen on** is
-`0.0.0.0`.
+Home Assistant can only reach LedFx on another computer if **Listen on** in LedFx's settings
+is `0.0.0.0`. That's the default.
 
 ## What you get
 
-Each light of LedFx (each of its virtuals) is a device with three entities:
+Each LedFx light (each virtual, in its API) is a device with three entities:
 
 | Entity | What it does |
 |---|---|
-| Light | On and off, brightness, and the effect. A color starts the effect Single Color |
-| Preset | The preset of the effect that runs |
-| Gradient | The colors of the effect that runs: one of LedFx's gradients, or of your own. Two effects in three have one. For the others it is unavailable, and for colors that no gradient has it is unknown |
+| Light | On and off, brightness, and the effect. Choosing a color starts the Single Color effect |
+| Preset | The preset of the running effect |
+| Gradient | The colors of the running effect: one of LedFx's gradients, or one of your own. About two in three effects have one. For the others it's unavailable, and if the colors don't match any gradient, it's unknown |
 
-A light with the effect Blender is one light, with the three effects that it mixes. Choose
-them on LedFx's page: until it has all three, the light stays dark. Save them there as a
+A light running the Blender effect is one light, with the three effects that it mixes. Choose
+those on LedFx's page: until all three are set, the light stays dark. Save them there as a
 preset, and Home Assistant can start that mix.
 
-A light that a Blender shows as **Another light** is here like any other. LedFx 3.0.0rc1 still
-left out those without LEDs.
+A light that a Blender shows as **Another light** appears here like any other. LedFx 3.0.0rc1
+still left out the ones without LEDs.
 
 LedFx itself is a device too:
 
 | Entity | What it does |
 |---|---|
-| Scenes | One for each scene of LedFx |
-| Scene | The scene that the lights show, whoever started it: Home Assistant, LedFx's page or a playlist. It is unknown while they show something else. Of several at once, it is the one that came last |
-| All lights | Turns every light off, and on again with what it showed. While it is off, every light shows as off, and starting a light, a preset or a scene fails and says so. LedFx doesn't save this: after a restart of LedFx the lights are on |
-| Brightness of all lights | At 50 %, each is half as bright as it is set to. It switches no light on, and LedFx saves it |
-| Send to the lights | Off, LedFx sends no more pictures, so that another program can have the lights. See [below](#give-the-lights-to-another-program) |
-| Playlist | Starts one of LedFx's playlists, and shows which one plays. **No playlist** ends it, and the lights stay as they are |
-| Next scene, Previous scene | Another scene of the playlist. Unavailable while none plays |
-| Pause playlist | On, the playlist stays at its scene. Unavailable while none plays |
+| Scenes | One for each LedFx scene |
+| Scene | The scene your lights are showing, whoever started it: Home Assistant, LedFx's page or a playlist. It's unknown while they show something else. If several are on at once, it's the one that started last |
+| All lights | Turns every light off, and back on with what it was showing. While it's off, every light shows as off, and starting a light, a preset or a scene fails with a message. LedFx doesn't save this: after LedFx restarts, the lights are on |
+| Brightness of all lights | At 50%, every light is half as bright as it's set to. It doesn't turn any light on, and LedFx saves it |
+| Send to the lights | When it's off, LedFx stops sending pictures, so that another program can control the lights. See [below](#give-the-lights-to-another-program) |
+| Playlist | Starts one of LedFx's playlists, and shows which one is playing. **No playlist** ends it, and the lights stay as they are |
+| Next scene, Previous scene | Goes to another scene in the playlist. Unavailable when no playlist is playing |
+| Pause playlist | While it's on, the playlist stays on its current scene. Unavailable when no playlist is playing |
 | Sound input | What LedFx listens to |
 | Sound | Whether LedFx hears something |
-| Song | The title of the song that plays, with artist and album as attributes. LedFx has to know it from [a player or a server](https://docs.ledfx.app/en/latest/settings/now_playing.html), such as Music Assistant or Spotify |
-| Update | Whether there is a newer LedFx, with what is new in it. LedFx asks GitHub for that only if you turned on **Check for updates** in its settings. Until then this is unknown, and Home Assistant never makes it ask. If LedFx is an app of this Home Assistant, the app has an update entity of its own, and this one isn't there |
+| Song | The title of the song that's playing, with its artist and album as attributes. LedFx has to get it from [a player or a server](https://docs.ledfx.app/en/latest/settings/now_playing.html), such as Music Assistant or Spotify |
+| Update | Whether there's a newer LedFx, and what's new in it. LedFx only asks GitHub about this if you switched on **Check for updates** in its settings. Until then it's unknown, and Home Assistant never makes LedFx ask. The LedFx app has its own update entity instead of this one |
 
-A light, scene or preset that you add, rename or delete in LedFx changes here too, at
-once. A renamed light keeps its entity ID, so automations go on working.
+Lights, scenes and presets that you add, rename or delete in LedFx change here at once. A
+renamed light keeps its entity ID, so your automations keep working.
 
-Every light that LedFx can send to works, as Home Assistant only talks to LedFx: WLED,
+Every light that LedFx can send to works, because Home Assistant only talks to LedFx: WLED,
 E1.31, Art-Net, DDP, Philips Hue and
 [the others](https://docs.ledfx.app/en/latest/devices/index_devices.html).
 
 ### The action `ledfx.set_effect`
 
-It starts an effect with settings of your choice, or changes the one that runs.
+Starts an effect with settings you choose, or changes the running one.
 
 | Field | What it does |
 |---|---|
-| `effect` | The name of the effect, as in the light's list. Without it, the effect that runs goes on |
-| `preset` | The name of a preset of that effect. One of a Blender brings the three effects that it mixes |
-| `settings` | Settings of the effect, as LedFx's API names them. They come on top of the preset. The three effects of a Blender aren't settings: use a preset for them |
-| `restore_after` | After how many seconds the light goes back to what it showed before |
+| `effect` | The name of the effect, as in the light's list. Leave it out to keep the running effect |
+| `preset` | The name of one of the effect's presets. A Blender preset includes the three effects that it mixes |
+| `settings` | The effect's settings, named as in LedFx's API. They're applied on top of the preset. The three effects of a Blender aren't settings: use a preset for them |
+| `restore_after` | How many seconds until the light goes back to what it was showing before |
 
-LedFx says what is wrong with a setting, and the action fails with that message.
+If something is wrong with a setting, the action fails with LedFx's explanation.
 
 ### The action `ledfx.restore_effect`
 
-It ends an effect that `ledfx.set_effect` started with `restore_after`, before its time
-is up. The light shows again what it did before, or goes off if it was off. If no such
-effect runs, nothing happens.
+Ends an effect early if `ledfx.set_effect` started it with `restore_after`. The light goes
+back to what it was showing before, or turns off if it was off. If no such effect is
+running, nothing happens.
 
 ### The action `ledfx.flash`
 
-It shows a color for a moment, over the effect that runs. The effect goes on below it.
+Shows a color for a moment on top of the running effect, which carries on underneath.
 
 | Field | What it does |
 |---|---|
 | `color` | Red, green and blue as `[255, 0, 0]`, or a color that LedFx knows, such as `red` |
-| `duration` | How many seconds the color stays, up to 60. Without it, half a second |
-| `fade` | How many seconds it then takes to fade away, up to 60. Without it, half a second |
+| `duration` | How many seconds the color stays on, up to 60. If you leave it out, half a second |
+| `fade` | How many seconds the color then takes to fade out, up to 60. If you leave it out, half a second |
 
-Which one to take for a doorbell or an alarm:
+Which one to use for a doorbell or an alarm:
 
-| You want | Take |
+| You want | Use |
 |---|---|
-| A short sign on the lights that are on | `ledfx.flash`. Lights that are off stay off, and nothing fails if all of them are |
-| A sign on every light, also those that are off | `ledfx.set_effect` with `restore_after`. A light that was off goes off again |
-| Another effect than a plain color, or longer than a minute | `ledfx.set_effect` with `restore_after` |
+| A short signal on the lights that are on | `ledfx.flash`. Lights that are off stay off, and it doesn't fail even if they all are |
+| A signal on every light, including ones that are off | `ledfx.set_effect` with `restore_after`. A light that was off turns off again |
+| An effect other than a plain color, or longer than a minute | `ledfx.set_effect` with `restore_after` |
 
 ### The same light twice
 
-If Home Assistant also has the WLED itself, there are two lights: that of WLED controls the
-WLED, and that of LedFx what LedFx plays there. The pages of the two devices show each other
-under **Linked devices**, if LedFx is newer than 3.0.0rc1.
+If the WLED itself is also in Home Assistant, you have two lights: WLED's light controls the
+WLED, and LedFx's light controls what LedFx plays on it. The two devices list each other
+under **Linked devices** on their pages, if LedFx is newer than 3.0.0rc1.
 
-Home Assistant makes the entity IDs, and the second of two with the same name gets `_2`, such
-as `light.boombox_2`. For a clearer one, open the device of LedFx's light, rename it, such as
-to "Boombox music", and choose **Recreate entity IDs** in its menu. Automations that use the
-old ID need the new one then.
+Home Assistant chooses the entity IDs. If two lights have the same name, the second one gets
+`_2`, such as `light.boombox_2`. For a clearer ID, open the device of LedFx's light, rename it,
+for example to "Boombox music", and choose **Recreate entity IDs** in its menu. Then use the
+new ID in automations that had the old one.
 
 ### Give the lights to another program
 
-While **Send to the lights** is off, what runs on the lights goes on, and it shows again
-once the switch is on. Starting an effect or a scene works meanwhile, but nobody sees it.
+While **Send to the lights** is off, the effects keep running, and you see them again once
+you switch it back on. You can still start an effect or a scene in the meantime, but it won't
+show.
 
-What the lights show then depends on **Dark when a light stops** in LedFx's settings. It
-is on unless you changed it, and all lights stay dark. Turn it off once to let another
-program have them: a WLED then goes back to its own effect, and others keep the last
-picture. LedFx doesn't save the pause: after a restart of LedFx it sends again.
+What the lights show then depends on **Dark when a light stops** in LedFx's settings. It's on
+unless you changed it, so all lights stay dark. To let another program control them, switch it
+off once: a WLED then goes back to its own effect, and other lights keep their last picture.
+LedFx doesn't save the pause: after LedFx restarts, it sends again.
 
-Leave the lights behind the TV to Hyperion while the TV is on:
+Let Hyperion control the lights behind the TV while the TV is on:
 
 ```yaml
 automation:
@@ -178,8 +179,8 @@ automation:
 
 ## Examples
 
-Make a strip red for ten seconds when somebody rings. Then it shows again what it did
-before, or goes off if it was off:
+Turn a strip red for ten seconds when somebody rings the doorbell. It then goes back to what it
+was showing before, or turns off if it was off:
 
 ```yaml
 automation:
@@ -199,8 +200,8 @@ automation:
           restore_after: 10
 ```
 
-Make a strip red while the alarm is on. If nobody turns the alarm off, the strip goes back
-to what it did after an hour:
+Turn a strip red while the alarm is on. If nobody turns the alarm off, the strip goes back to
+what it was showing after an hour:
 
 ```yaml
 automation:
@@ -229,7 +230,7 @@ automation:
           entity_id: light.shelf
 ```
 
-Flash three times when the washing machine is done, without a break in the effect:
+Flash three times when the washing machine is done, without interrupting the effect:
 
 ```yaml
 automation:
@@ -252,7 +253,7 @@ automation:
             - delay: 1.5
 ```
 
-Start a scene when LedFx hears music, and turn the lights off after five quiet minutes:
+Start a scene when LedFx hears music, and turn the lights off after five minutes of silence:
 
 ```yaml
 automation:
@@ -281,10 +282,11 @@ automation:
 ```
 
 The second one turns off the lights themselves, not **All lights**, so that the doorbell
-can still make the strip red. While **All lights** is off, an automation stops at the step
-that starts a light of LedFx. With `continue_on_error: true` on that step, the rest runs.
+can still turn the strip red. While **All lights** is off, an automation stops at any step
+that starts a LedFx light. Add `continue_on_error: true` to that step to run the rest.
 
-Let something that LedFx doesn't control go with a scene, whoever starts that:
+When a scene starts, switch on something that LedFx doesn't control, and switch it off when
+the scene ends. It doesn't matter who starts the scene:
 
 ```yaml
 automation:
@@ -308,10 +310,10 @@ automation:
           entity_id: switch.fog_machine
 ```
 
-A light that turns red for a moment, when somebody rings, ends the scene for as long.
-Put `for: "00:00:15"` into the second trigger if that matters.
+When a light turns red for a moment because somebody rings, the scene counts as over for that
+long. If that matters, add `for: "00:00:15"` to the second trigger.
 
-Play a playlist from sunset on, and end it when everybody has left. In an automation, **No
+Start a playlist at sunset, and end it when everybody has left. In an automation, **No
 playlist** is `none`:
 
 ```yaml
@@ -342,10 +344,10 @@ automation:
           entity_id: light.shelf
 ```
 
-End the playlist before you turn the lights off, as here. Its next scene would light them
-again.
+End the playlist before you turn the lights off, as shown here. Otherwise its next scene
+turns them back on.
 
-Give the lights other colors at sunset, whichever effects run:
+Change the lights' colors at sunset, whichever effects are running:
 
 ```yaml
 automation:
@@ -363,7 +365,7 @@ automation:
           option: "Sunset"
 ```
 
-Start a scene for an artist:
+Start a scene when a certain artist plays:
 
 ```yaml
 automation:
@@ -379,7 +381,8 @@ automation:
           entity_id: scene.ledfx_party
 ```
 
-Dim everything at ten in the evening, also what starts later, and end that in the morning:
+Dim everything at ten in the evening, including anything that starts later, and go back to
+full brightness in the morning:
 
 ```yaml
 automation:
@@ -405,7 +408,7 @@ automation:
           value: 100
 ```
 
-Tell somebody that a newer LedFx is out:
+Get a message when a newer LedFx is out:
 
 ```yaml
 automation:
@@ -420,98 +423,99 @@ automation:
           message: "LedFx {{ state_attr('update.ledfx_update', 'latest_version') }} is out"
 ```
 
-Home Assistant can't install it. LedFx's own page can, or says how you get it.
+Home Assistant can't install it. LedFx's own page can, or tells you how to get it.
 
 ## Coming from MQTT
 
-LedFx can also show its lights through MQTT. With both, each light is there twice.
+LedFx can also show its lights through MQTT. If you use both, each light appears twice.
 
-- If you set up the LedFx app here, the setup says so and deletes LedFx's MQTT connection
-  to Home Assistant once you confirm.
-- For another LedFx, a repair asks which one you want to keep.
-- In place of the **Scene Selector**, the scenes start one, and the sensor **Scene** says
-  which one shows.
+- **If you set up the LedFx app,** the setup tells you that the lights from MQTT will go away,
+  and deletes LedFx's MQTT connection to Home Assistant once you confirm.
+- **If you use LedFx without the app,** a repair asks which one you want to keep.
+- **Instead of the Scene Selector,** each LedFx scene is now a scene in Home Assistant, and the
+  **Scene** sensor shows which one is on.
 
-The new lights are new entities: choose them in the automations that used the old ones.
-A connection to an MQTT broker that isn't for Home Assistant always stays.
+The integration's lights are new entities, so choose them in the automations that used the old
+ones. A connection to an MQTT broker that isn't for Home Assistant always stays.
 
 ## Coming from another integration for LedFx
 
-Home Assistant keeps one integration with the name `ledfx`. This is how you change over, for
-example from [hass-ledfx](https://github.com/shuricksumy/hass-ledfx):
+Home Assistant can only have one integration called `ledfx`. To change over, for example from
+[hass-ledfx](https://github.com/shuricksumy/hass-ledfx):
 
-1. Uninstall the old integration in the Marketplace. That deletes its entry under
-   **Settings > Devices & services** too. If you copied it to `custom_components/ledfx`,
-   delete the entry and that folder yourself.
+1. Uninstall the old integration in the Marketplace. That also deletes its entry under
+   **Settings > Devices & services**. If you copied it to `custom_components/ledfx` yourself,
+   delete the entry and that folder.
 2. Restart Home Assistant.
-3. Install this one, and enter the address of LedFx again in its setup.
+3. Install this one, and enter LedFx's address again in its setup.
 
 If an old entry is still there, this integration takes over its address. Your lights,
-presets and scenes are in LedFx and stay.
+presets and scenes are stored in LedFx, so they stay.
 
-What is different in your dashboards and automations:
+What's different in your dashboards and automations:
 
-- **All entities are new.** If another integration has a light of the same name, such as
-  WLED, the one of LedFx gets `_2` at its end:
-  [how to change that](#the-same-light-twice).
-- **Presets aren't in the list of effects any more.** In place of `rain - ripples` there, choose
-  the preset in the light's select, or start both with
+- **All entities are new.** If another integration, such as WLED, has a light with the same
+  name, LedFx's light gets `_2` at the end: [how to change that](#the-same-light-twice).
+- **Presets are no longer in the list of effects.** Instead of `rain - ripples` there, choose
+  the preset in the light's **Preset** list, or start both with
   [`ledfx.set_effect`](#the-action-ledfxset_effect).
-- **A login** with a user name and a password in front of LedFx doesn't work here, only a
-  token.
+- **You can't use a username and password** for something in front of LedFx, only a token.
 
 ## How it stays up to date
 
-LedFx tells Home Assistant of each change over a connection that stays open. If that
-ends, the entities are unavailable until Home Assistant reaches LedFx again, which it
-tries at least once a minute. Every 15 minutes it also reads everything once. LedFx's list
-of connected clients has it as "Home Assistant" with a few characters after it.
+LedFx tells Home Assistant about each change over a connection that stays open. If that
+connection drops, the entities are unavailable until Home Assistant reaches LedFx again. It
+tries at least once a minute. It also reads everything again every 15 minutes. In LedFx's list
+of connected clients, it's called "Home Assistant", followed by a few characters.
 
 ## What it doesn't do
 
-- It doesn't find a LedFx on another computer by itself. You enter its address.
-- It doesn't add lights to LedFx, and of LedFx's settings it changes only the sound input
-  and the brightness of all lights. LedFx's own page does the rest.
-- A login with a user name and a password in front of LedFx doesn't work, only a token.
-- Of the settings of an effect, only the gradient is an entity. For the others, use the
+- It doesn't find a LedFx on another computer automatically. You enter its address.
+- It doesn't add lights to LedFx, and the only LedFx settings it changes are the sound input
+  and the brightness of all lights. Use LedFx's own page for the rest.
+- It can't log in with a username and password to something in front of LedFx, only with a
+  token.
+- The gradient is the only effect setting with its own entity. For the others, use the
   action, or make a preset in LedFx.
-- While another effect than Single Color runs, the light shows no color.
+- While an effect other than Single Color is running, Home Assistant doesn't show a color for
+  the light.
 
 ## If something doesn't work
 
 **Could not connect.** Open LedFx's page from another computer with the same address. If
-that fails, set **Listen on** in LedFx's settings to `0.0.0.0`, and check the firewall of
-its computer.
+that doesn't work either, set **Listen on** in LedFx's settings to `0.0.0.0`, and check the
+firewall on the computer LedFx runs on.
 
-**LedFx refused the name.** LedFx answers only to names that it knows. Use its IP address,
-or add the name in LedFx's settings.
+**LedFx refused the name.** LedFx only answers to names that it knows. Use its IP address, or
+add the name to `allowed_hosts`: see
+[Names that LedFx answers to](https://docs.ledfx.app/en/latest/security.html#names-that-ledfx-answers-to).
 
-**Two LedFx have the same id.** That happens when the settings of one were copied to the
-other. Stop one of them, take the line `instance_id` out of its `config.json`, and start it
+**Two LedFx have the same ID.** This happens when the settings of one were copied to the
+other. Stop one of them, remove the line `instance_id` from its `config.json`, and start it
 again.
 
 **LedFx has been reinstalled or reset.** Home Assistant no longer recognizes it. Open
 **Settings**, then **Repairs**, and reconnect. Lights and scenes that are still in LedFx keep
 their names, rooms and automations. To get your old LedFx settings back, import them in LedFx
-first. If LedFx moved to a new address, choose **Reconfigure** in the menu of the entry.
+first. If LedFx moved to a new address, choose **Reconfigure** in the entry's menu instead.
 
-**This version of the integration can't read LedFx.** Update both. Test builds of LedFx can
-lack something that the integration needs.
+**This version of the integration can't read LedFx.** Update both. Test builds of LedFx may
+be missing something that the integration needs.
 
-**The app isn't offered.** Restart the LedFx app, then choose **Add integration** again. If
-the app gets another port, Home Assistant follows it by itself.
+**The app isn't offered.** Restart the LedFx app, then press **Add integration** again. If
+the app's port changes, Home Assistant follows automatically.
 
-For a report, open the menu of the entry and select **Download diagnostics**. The file has
-no addresses and no token in it. Then
+To report a problem, open the entry's menu and choose **Download diagnostics**. The file
+contains no addresses or tokens. Then
 [open an issue](https://github.com/LedFx/home-assistant-integration/issues).
 
 ## Removing it
 
-1. Under **Settings > Devices & services > LedFx**, open the menu of the entry and select
+1. Under **Settings > Devices & services > LedFx**, open the entry's menu and choose
    **Delete**.
 2. Uninstall LedFx in the Marketplace, and restart Home Assistant.
 
-If you uninstall only the LedFx app, the entry stays until you delete it. LedFx itself keeps
+If you only uninstall the LedFx app, the entry stays until you delete it. LedFx itself keeps
 its lights and scenes.
 
 <!-- ha-marketplace:exclude-start -->
@@ -523,43 +527,44 @@ mise run test
 ```
 
 These tests run against a small stand-in for LedFx, in `tests/fake_ledfx.py`, and take
-seconds. LedFx's own description of its API checks what the stand-in is asked and what it
-answers. When that changes in LedFx, cut a new copy of it:
+seconds. LedFx's own API description is used to check both what the stand-in is asked and what
+it answers. When that description changes in LedFx, make a new copy of it:
 
 ```shell
 uv run python scripts/cut_ledfx_api.py ../LedFx/openapi
 ```
 
-Two scripts run it with the real ones, on Linux and with Docker. Nothing in them reaches
-your lights or your network:
+Two scripts run the integration with the real programs, on Linux and with Docker. Nothing in
+them reaches your lights or your network:
 
 | Command | What it runs | How long |
 |---|---|---|
 | `scripts/try-ledfx` | The integration with LedFx's `main` | 1 minute |
 | `scripts/try-ledfx ~/dev/LedFx` | The same with your own checkout of LedFx, after `uv sync` there. No Docker | 1 minute |
-| `scripts/try-home-assistant` | A whole Home Assistant beside LedFx, with an MQTT broker | 2 minutes, and a download of 3.7 GB once |
+| `scripts/try-home-assistant` | A whole Home Assistant beside LedFx, with an MQTT broker | 2 minutes, and a download of 3.7 GB the first time |
 
-What comes after goes to pytest, such as `scripts/try-ledfx ~/dev/LedFx -k preset`. A test of
-what a light does belongs in `tests/with_ledfx`. In `tests/with_home_assistant` is only what
-needs a whole Home Assistant: its forms and texts, restarts, and MQTT.
+Anything after those arguments is passed on to pytest, such as `-k preset` in
+`scripts/try-ledfx ~/dev/LedFx -k preset`. Tests of what a light does belong in
+`tests/with_ledfx`. `tests/with_home_assistant` is only for what needs a whole Home Assistant:
+its forms and texts, restarts, and MQTT.
 
 The commands with `mise` need [mise](https://mise.jdx.dev). `check` is what CI runs: the
 [checks that LedFx's repositories share](https://github.com/LedFx/.github#checks), and mypy.
 
-Each night `nightly.yml` tests with the newest LedFx and Home Assistant, and with Home
-Assistant's beta, unless nothing has changed since the last green night. It is red too when
-Home Assistant's log says that the integration uses something old.
+Each night, `nightly.yml` tests LedFx's `main` with the latest Home Assistant and with its
+beta, unless nothing has changed since the last green night. It also fails if
+Home Assistant's log says that the integration uses something deprecated.
 
-A pull request goes into `main` through GitHub's
+Pull requests go into `main` through GitHub's
 [merge queue](https://github.com/LedFx/.github/blob/main/docs/merge-queue.md), which checks
-it once more on top of what is ahead of it.
+each one again together with those ahead of it.
 
 To release a version, such as 1.2.0:
 
 1. Set `"version": "1.2.0"` in `custom_components/ledfx/manifest.json`, on `main`.
    An admin pushes this straight to `main`, past the merge queue.
-2. Wait until the checks of that commit are green.
-3. Make the release. Its tag is the version of the manifest, without a `v`, and its notes are
+2. Wait until that commit's checks are green.
+3. Make the release. Its tag is the version in the manifest, without a `v`, and its notes are
    what people read before they update:
 
    ```shell
@@ -568,11 +573,11 @@ To release a version, such as 1.2.0:
 
 The Marketplace offers it as an update a few hours later.
 
-A candidate, such as 1.2.0rc1, is made the same way. Add `--prerelease` only if there is a
-finished release already: without one, the Marketplace installs `main` in place of a
+Release candidates, such as 1.2.0rc1, are made the same way. Only add `--prerelease` if there's
+already a finished release: without one, the Marketplace installs `main` instead of a
 prerelease.
 <!-- ha-marketplace:exclude-end -->
 
 ## License
 
-[GNU General Public License, version 3](LICENSE), as LedFx itself.
+[GNU General Public License, version 3](LICENSE), like LedFx itself.
