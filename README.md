@@ -62,7 +62,7 @@ Each LedFx light (each virtual, in its API) is a device with these entities:
 | Light | On and off, brightness, and the effect. Choosing a color starts the Single Color effect |
 | Preset | The preset of the running effect |
 | Gradient | The colors of the running effect: one of LedFx's gradients, or one of your own. About two in three effects have one. For the others it's unavailable, and if the colors don't match any gradient, it's unknown |
-| Problem | On when LedFx can't reach the light, such as a WLED without power. Its attributes say why and since when. LedFx only notices while it sends to the light, and only for types that answer, such as WLED. For the others it's unknown |
+| Problem | On when LedFx can't reach the light, such as a WLED without power. Its attributes say why and since when. LedFx only notices while it sends to the light, which can take half a minute, and only for types that answer, such as WLED. For the others it's unknown |
 | Message | Only on a matrix: [scrolls a text across it](#messages-on-a-matrix) |
 
 A light running the Blender effect is one light, with the three effects that it mixes. Choose
