@@ -22,7 +22,7 @@ concurrency:
 jobs:
   # The checks that LedFx's repositories share, and the types.
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
           ZIZMOR_GITHUB_TOKEN: ${{ github.token }} # it may only read
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -69,7 +69,7 @@ jobs:
   # LedFx's main, as it is now. When this fails and nothing changed here, LedFx did.
   with-ledfx:
     if: github.event_name != 'merge_group' # see ci-passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,7 +87,7 @@ jobs:
 
   with-home-assistant:
     if: github.event_name != 'merge_group' # see ci-passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -103,7 +103,7 @@ jobs:
           VERSION: ${{ matrix.version }}
 
   hassfest:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,7 +116,7 @@ jobs:
 
   marketplace:
     if: github.event_name != 'merge_group' # see ci-passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Run HACS's check # zizmor: ignore[ref-version-mismatch]
@@ -131,7 +131,7 @@ jobs:
     name: CI passed
     if: always()
     needs: [check, test, hassfest]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: {}
     steps:
