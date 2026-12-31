@@ -1,6 +1,6 @@
 """A client for API v2 of LedFx, and what of its answers the integration reads."""
 
-from collections.abc import AsyncIterator, Collection
+from collections.abc import AsyncIterator, Callable, Collection
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 import json
@@ -31,6 +31,7 @@ _ANSWER_SECONDS: Final = 15
 # The ids of what a connection opens.
 _CHANGES: Final = 1
 _JOINED: Final = 2
+_SONG_PART: Final = 3
 
 
 class System(TypedDict):
@@ -43,10 +44,18 @@ class System(TypedDict):
     config_error: str | None  # why LedFx is in safe mode
 
 
+class SilenceScene(TypedDict):
+    """What LedFx does with the lights once the sound has stopped."""
+
+    enabled: NotRequired[bool]
+
+
 class Config(TypedDict):
     """The settings of LedFx itself, as far as they matter here."""
 
-    global_brightness: NotRequired[float]  # only there if somebody asks for it
+    # Only there if somebody asks for them.
+    global_brightness: NotRequired[float]
+    silence_scene: NotRequired[SilenceScene]
 
 
 class Effect(TypedDict):
@@ -62,6 +71,13 @@ class VirtualConfig(TypedDict):
 
     max_brightness: float
     rows: int
+    rotate: int  # quarter turns
+
+
+class Segment(TypedDict):
+    """Some LEDs of a device, as a part of a light."""
+
+    device_id: str  # or "gap"
 
 
 class Virtual(TypedDict):
@@ -70,6 +86,8 @@ class Virtual(TypedDict):
     id: str
     name: str
     config: VirtualConfig
+    segments: list[Segment]
+    pixel_count: int
     active: bool
     effect: Effect | None
     last_effect_id: str | None
@@ -77,10 +95,21 @@ class Virtual(TypedDict):
     blender_helper: bool  # without LEDs, only there for another one's Blender to show
 
 
+class Trouble(TypedDict):
+    """Why LedFx can't reach a device."""
+
+    reason: str  # a sentence for people
+    since: str
+
+
 class Device(TypedDict):
     """What LedFx sends to, such as a WLED."""
 
-    # The light that is all of it. Missing for a device that LedFx could not load.
+    id: str
+    # These are missing for a device that LedFx could not load.
+    contact: NotRequired[str]  # answered, no_answer or unknown
+    trouble: NotRequired[Trouble | None]
+    # The light that is all of it.
     own_virtual_id: NotRequired[str | None]
     mac_address: NotRequired[str | None]  # 3.0.0rc1 didn't say it
 
@@ -221,6 +250,12 @@ class Notice(TypedDict):
     change: str
 
 
+class SongPartHeard(TypedDict):
+    """The part of a song that LedFx hears: normal, build, drop or breakdown."""
+
+    part: str | None  # None while it hears nothing
+
+
 class LedFxError(Exception):
     """LedFx didn't do what it was asked."""
 
@@ -300,6 +335,7 @@ class Changes:
         """Keep the open websocket."""
         self._socket = socket
         self.client_id = client_id  # as in LedFx's list of clients
+        self._on_song_part: Callable[[str | None], None] | None = None
 
     @classmethod
     async def subscribe(
@@ -333,6 +369,14 @@ class Changes:
             raise LedFxUnreachableError(_reason(error)) from error
         return cls(socket, client_id)
 
+    async def follow_song_part(self, on_part: Callable[[str | None], None]) -> None:
+        """Have on_part called with the part that plays, now and at each change.
+
+        LedFx works it out only for who asks. One that can't doesn't call it.
+        """
+        self._on_song_part = on_part
+        await self._socket.send_json({"type": "subscribe_song_part", "id": _SONG_PART})
+
     async def close(self) -> None:
         """End the connection."""
         await self._socket.close()
@@ -345,6 +389,9 @@ class Changes:
             content = json.loads(message.data)
             if content.get("type") == "changes":
                 yield content["changes"]
+            elif content.get("type") == "song_part" and self._on_song_part:
+                heard: SongPartHeard = content
+                self._on_song_part(heard["part"])
 
 
 class LedFxClient:
@@ -385,10 +432,12 @@ class LedFxClient:
             raise LedFxUnreachableError("Not a LedFx")
         return str(info["version"])
 
-    async def brightness(self) -> float:
-        """Read how bright all lights are: 1 is as bright as each one is set to."""
-        config: Config = await self._get("api/v2/config", key="global_brightness")
-        return config["global_brightness"]
+    async def config(self) -> Config:
+        """Read those settings of LedFx itself that Home Assistant shows."""
+        config: Config = await self._get(
+            "api/v2/config", key=["global_brightness", "silence_scene"]
+        )
+        return config
 
     async def update(self) -> Update:
         """Read what LedFx knows of a newer one, without making it look."""
@@ -586,6 +635,10 @@ class LedFxClient:
         """Set how bright all lights are, on top of what each one is set to."""
         await self._send("PATCH", "api/v2/config", {"global_brightness": brightness})
 
+    async def set_changes_in_silence(self, on: bool) -> None:
+        """Have LedFx change the lights once the sound has stopped, or not."""
+        await self._send("PATCH", "api/v2/config", {"silence_scene": {"enabled": on}})
+
     async def choose_audio_input(self, input_id: str) -> None:
         """Listen to an input."""
         await self._send(
@@ -639,7 +692,7 @@ class LedFxClient:
             raise LedFxUnreachableError(_reason(error)) from error
 
     # The answers are JSON of LedFx's own shapes, which the callers name.
-    async def _get(self, path: str, **query: str) -> Any:
+    async def _get(self, path: str, **query: str | list[str]) -> Any:
         async with self._request("GET", path, query=query) as response:
             return await response.json()
 
@@ -660,7 +713,7 @@ class LedFxClient:
         method: str,
         path: str,
         *,
-        query: dict[str, str] | None = None,
+        query: dict[str, str | list[str]] | None = None,
         body: JsonObjectType | None = None,
         headers: dict[str, str] | None = None,
     ) -> AsyncIterator[ClientResponse]:

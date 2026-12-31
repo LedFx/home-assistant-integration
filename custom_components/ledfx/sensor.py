@@ -1,7 +1,7 @@
 """What LedFx shows, and what it hears."""
 
 from collections.abc import Mapping
-from typing import override
+from typing import Final, override
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import MAX_LENGTH_STATE_STATE
@@ -15,6 +15,8 @@ from .helpers import unique_names
 
 PARALLEL_UPDATES = 0
 
+_SONG_PARTS: Final = ("normal", "build", "drop", "breakdown")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -26,6 +28,7 @@ async def async_setup_entry(
         [
             LedFxSceneThatShows(entry.runtime_data),
             LedFxSong(entry.runtime_data, "song"),
+            LedFxSongPart(entry.runtime_data, "song_part"),
         ]
     )
 
@@ -105,3 +108,27 @@ class LedFxSong(LedFxEntity, SensorEntity):
             "artist": track["artist"] if track else None,
             "album": track["album"] if track else None,
         }
+
+
+class LedFxSongPart(LedFxEntity, SensorEntity):
+    """The part of the song that LedFx hears, such as a drop.
+
+    LedFx works it out only while somebody wants it, so it is off at first.
+    """
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_registry_enabled_default = False
+    _attr_options = list(_SONG_PARTS)
+    _attr_translation_key = "song_part"
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Have the coordinator ask for it. That begins to listen after this."""
+        await super().async_added_to_hass()
+        self.coordinator.follows_song_part = True
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        part = self.coordinator.song_part
+        return part if part in _SONG_PARTS else None

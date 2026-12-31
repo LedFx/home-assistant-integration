@@ -17,6 +17,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api import (
     Audio,
     Changes,
+    Config,
     Device,
     EffectType,
     Gradient,
@@ -32,6 +33,7 @@ from .api import (
     Scene,
     System,
     Track,
+    Trouble,
     Update,
     Virtual,
 )
@@ -76,9 +78,10 @@ class LedFxData:
     """What LedFx said last."""
 
     system: System
-    brightness: float  # of all lights
+    config: Config
     virtuals: dict[str, Virtual]  # without the helpers of a Blender
     mac_addresses: dict[str, str]  # of what a virtual is all of, by its id
+    troubles: dict[str, Trouble | None]  # by device, for those where LedFx can tell
     scenes: dict[str, Scene]
     playlists: dict[str, Playlist]
     player: PlaylistPlayer
@@ -114,6 +117,19 @@ def _mac_addresses(devices: Iterable[Device]) -> dict[str, str]:
     return {virtual_id: address for address, virtual_id in virtual_ids.items()}
 
 
+def _troubles(devices: Iterable[Device]) -> dict[str, Trouble | None]:
+    """Return what is wrong with devices, for those of which LedFx knows it.
+
+    It isn't told of one that LedFx hasn't asked yet, or that never answers, as most
+    that take plain UDP.
+    """
+    return {
+        device["id"]: trouble
+        for device in devices
+        if (trouble := device.get("trouble")) or device.get("contact") == "answered"
+    }
+
+
 def _running(virtuals: Iterable[Virtual]) -> set[str]:
     """Return the effect types that virtuals run."""
     return {effect["type"] for virtual in virtuals if (effect := virtual["effect"])}
@@ -147,6 +163,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         self._to_read: list[Notice] = []
         self._reader: asyncio.Task[None] | None = None
         self._changes: Changes | None = None  # while connected
+        self.follows_song_part = False  # set before it listens, if somebody wants it
+        self.song_part: str | None = None
         self._reasons: set[str] = set()  # why it is unavailable, once each
         self._version = ""  # of LedFx, once it told it
 
@@ -204,8 +222,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
             self.client.audio(),
             self.client.track(),
         )
-        brightness, playlists, player, update, mqtt_ids, devices = await asyncio.gather(
-            self.client.brightness(),
+        config, playlists, player, update, mqtt_ids, devices = await asyncio.gather(
+            self.client.config(),
             self.client.playlists(),
             self.client.playlist_player(),
             self.client.update(),
@@ -215,9 +233,10 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         lights = _lights(virtuals)
         return LedFxData(
             system=system,
-            brightness=brightness,
+            config=config,
             virtuals=lights,
             mac_addresses=_mac_addresses(devices),
+            troubles=_troubles(devices),
             scenes={scene["id"]: scene for scene in scenes},
             playlists={playlist["id"]: playlist for playlist in playlists},
             player=player,
@@ -328,10 +347,13 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
         if "system" in changed:
             data = replace(data, system=await self._read_system())
         if "config" in changed:
-            data = replace(data, brightness=await self.client.brightness())
+            data = replace(data, config=await self.client.config())
         if "device" in changed:
+            devices = await self.client.devices()
             data = replace(
-                data, mac_addresses=_mac_addresses(await self.client.devices())
+                data,
+                mac_addresses=_mac_addresses(devices),
+                troubles=_troubles(devices),
             )
         if "audio_device" in changed:
             data = replace(data, audio=await self.client.audio())
@@ -408,6 +430,8 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
                     wait = _RECONNECT_AFTER_SECONDS
                     self._reasons.clear()
                     self._changes = changes
+                    if self.follows_song_part:
+                        await changes.follow_song_part(self._hear_song_part)
                     async for notices in changes:
                         self._read_soon(notices)
                 if self.last_update_success:  # else it ended for that reason
@@ -423,8 +447,14 @@ class LedFxCoordinator(DataUpdateCoordinator[LedFxData]):
                 self._show_unavailable(error)
             finally:
                 self._changes = None
+                self.song_part = None
             await asyncio.sleep(wait)
             wait = min(wait * 2, _RECONNECT_AFTER_AT_MOST_SECONDS)
+
+    @callback
+    def _hear_song_part(self, part: str | None) -> None:
+        self.song_part = part
+        self.async_update_listeners()
 
     @callback
     def _read_soon(self, notices: Collection[Notice]) -> None:

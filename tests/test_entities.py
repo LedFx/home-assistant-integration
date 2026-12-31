@@ -215,6 +215,11 @@ async def test_a_light_can_start_while_nothing_is_sent(
             "select_option",
             {"entity_id": "select.ledfx_playlist", "option": "Evening"},
         ),
+        (
+            "notify",
+            "send_message",
+            {"entity_id": "notify.matrix_message", "message": "Hi"},
+        ),
     ],
 )
 async def test_nothing_starts_while_all_lights_are_off(
@@ -234,6 +239,132 @@ async def test_nothing_starts_while_all_lights_are_off(
     await hass.services.async_call("switch", "turn_on", switch, blocking=True)
     await hass.services.async_call(domain, action, data, blocking=True)
     assert len(ledfx.changes()) == 2
+
+
+async def test_problem(hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait) -> None:
+    sensor = "binary_sensor.shelf_problem"
+    shelf, matrix, _ = ledfx.devices
+
+    async def shows(state: str, reason: str | None = None) -> None:
+        await wait_for(
+            lambda: (
+                (now := hass.states.get(sensor))
+                and (now.state, now.attributes["reason"]) == (state, reason)
+            )
+        )
+
+    def trouble(reason: str, day: int) -> dict[str, object]:
+        since = f"2026-12-{day}T10:00:00Z"
+        return {"code": None, "reason": reason, "message": None, "since": since}
+
+    assert value(hass, sensor) == STATE_UNKNOWN  # LedFx hasn't asked the WLED yet
+    shelf["contact"] = "answered"
+    await ledfx.tell("device", "dev_shelf")
+    await shows(STATE_OFF)
+    shelf["trouble"] = trouble("No answer from 192.0.2.8.", 31)
+    await ledfx.tell("device", "dev_shelf")
+    await shows(STATE_ON, "No answer from 192.0.2.8.")
+    assert value(hass, "binary_sensor.matrix_problem") == STATE_UNKNOWN
+
+    # A light on several devices, of which another one failed first.
+    ledfx.virtuals[SHELF]["segments"] += [
+        {"device_id": device_id, "start": 0, "end": 9, "invert": False}
+        for device_id in ("gap", "dev_matrix")
+    ]
+    matrix["trouble"] = trouble("The connection to 192.0.2.9 was lost.", 30)
+    await ledfx.tell("virtual", SHELF)
+    await ledfx.tell("device")
+    await shows(STATE_ON, "The connection to 192.0.2.9 was lost.")
+    shelf["trouble"] = matrix["trouble"] = None
+    await ledfx.tell("device")
+    await shows(STATE_UNKNOWN)  # nothing is wrong with one, and the other never says
+    matrix["contact"] = "answered"
+    await ledfx.tell("device")
+    await shows(STATE_OFF)
+
+
+async def send(hass: HomeAssistant, message: str) -> None:
+    await hass.services.async_call(
+        "notify",
+        "send_message",
+        {"entity_id": "notify.matrix_message", "message": message},
+        blocking=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("pixels", "rows", "rotate", "percent", "speed", "seconds"),
+    [
+        # Letters of 8 pixels, 3 of them a second: 24 pixels.
+        (256, 16, 0, 50, 3, (16 + 6 * 8) / 24),
+        (256, 8, 0, 100, 1.5, (32 + 6 * 8) / 24),
+        (256, 32, 1, 100, 1.5, (32 + 6 * 8) / 24),  # the same, hung upright
+        # 16 pixels high and 4 wide: no faster than LedFx can.
+        (64, 16, 0, 50, 3, (4 + 6 * 8) / 6),
+    ],
+)
+async def test_message(
+    hass: HomeAssistant,
+    ledfx: FakeLedFx,
+    wait_for: Wait,
+    pixels: int,
+    rows: int,
+    rotate: int,
+    percent: int,
+    speed: float,
+    seconds: float,
+) -> None:
+    """It scrolls through once, which depends on the shape of the matrix."""
+    matrix = ledfx.virtuals[MATRIX]
+    matrix |= {"pixel_count": pixels, "active": True}
+    matrix["config"] |= {"rows": rows, "rotate": rotate, "max_brightness": 0.2}
+    await ledfx.tell("virtual", MATRIX)
+    await wait_for(
+        lambda: (
+            (light := hass.states.get("light.matrix"))
+            and light.attributes.get("brightness") == 51
+        )
+    )
+    await send(hass, " Hi\n you ")
+    [(method, path, body)] = ledfx.changes()
+    assert (method, path) == ("PUT", f"virtuals/{MATRIX}/effect")
+    assert body
+    assert body.pop("restore_after_s") == pytest.approx(seconds)
+    settings = {"text": "Hi you", "height_percent": percent, "speed_option_1": speed}
+    assert body == {"type": "texter2d", "config": settings}
+
+
+async def test_only_a_matrix_shows_messages(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    async def has(entity_id: str, rows: int, *, is_there: bool) -> None:
+        ledfx.virtuals[MATRIX]["config"]["rows"] = rows
+        await ledfx.tell("virtual", MATRIX)
+        await wait_for(lambda: bool(hass.states.get(entity_id)) is is_there)
+
+    registry = er.async_get(hass)
+    assert registry.async_get("notify.shelf_message") is None
+    await has("notify.matrix_message", 1, is_there=False)
+    assert registry.async_get("notify.matrix_message") is None
+    await has("notify.matrix_message", 16, is_there=True)
+    await send(hass, "Hi")
+    assert len(ledfx.changes()) == 1
+
+
+async def test_changes_in_silence(
+    hass: HomeAssistant, ledfx: FakeLedFx, wait_for: Wait
+) -> None:
+    switch = "switch.ledfx_change_the_lights_when_the_sound_stops"
+    assert value(hass, switch) == STATE_OFF
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": switch}, blocking=True
+    )
+    change = {"silence_scene": {"enabled": True}}
+    assert ledfx.changes() == [("PATCH", "config", change)]
+    assert value(hass, switch) == STATE_ON
+    ledfx.config["silence_scene"]["enabled"] = False
+    await ledfx.tell("config")
+    await wait_for(lambda: value(hass, switch) == STATE_OFF)
 
 
 async def activate_party(hass: HomeAssistant) -> None:

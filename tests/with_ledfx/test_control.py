@@ -168,6 +168,41 @@ async def test_playlist(
     assert shows(SHELF).attributes["effect"] == "Rainbow"
 
 
+async def test_messages(
+    hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
+) -> None:
+    def shows_effect(name: str) -> bool:
+        light = shows(MATRIX)
+        return light.state == STATE_ON and light.attributes["effect"] == name
+
+    async def send(message: str) -> None:
+        await act(hass, "notify.send_message", "notify.matrix_message", message=message)
+        assert shows_effect("Texter")
+        effect = (await ledfx.light(lights.matrix))["effect"]
+        assert effect["config"]["text"] == message
+
+    await send("Hi")
+    await wait_for(lambda: shows(MATRIX).state == STATE_OFF)  # as it was before
+    await act(hass, "light.turn_on", MATRIX, effect="Energy")
+    await send("The first of two")
+    await send("Hi")
+    await wait_for(lambda: shows_effect("Energy"))
+
+
+async def test_changes_in_silence(
+    hass: HomeAssistant, ledfx: RealLedFx, shows: Shows
+) -> None:
+    switch = "switch.ledfx_change_the_lights_when_the_sound_stops"
+    dark = {"silence_scene": {"timeout_s": 60, "action": {"type": "dark"}}}
+    await ledfx.ask("PATCH", "config", dark)
+    for action, enabled, state in (("on", True, STATE_ON), ("off", False, STATE_OFF)):
+        await act(hass, f"switch.turn_{action}", switch)
+        kept = {"enabled": enabled, "timeout_s": 60, "action": {"type": "dark"}}
+        config = await ledfx.ask("GET", "config?key=silence_scene")
+        assert config["silence_scene"].items() >= kept.items()
+        assert shows(switch).state == state
+
+
 async def test_all_lights(
     hass: HomeAssistant, ledfx: RealLedFx, lights: Lights, shows: Shows, wait_for: Wait
 ) -> None:

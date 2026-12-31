@@ -35,7 +35,7 @@ class LedFxBrightness(LedFxEntity, NumberEntity):
     @property
     @override
     def native_value(self) -> int:
-        return round(self.coordinator.data.brightness * 100)
+        return round(self.coordinator.data.config["global_brightness"] * 100)
 
     @override
     async def async_set_native_value(self, value: float) -> None:
