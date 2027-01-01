@@ -2653,6 +2653,16 @@
        }
       ]
      },
+     "transition": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "type": {
       "maxLength": 128,
       "minLength": 1,

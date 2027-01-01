@@ -60,3 +60,34 @@ set_effect:
           max: 86400
           mode: box
           unit_of_measurement: s
+show_message:
+  target:
+    entity:
+      integration: ledfx
+      domain: light
+  fields:
+    message:
+      required: true
+      example: Dinner is ready
+      selector:
+        text:
+    color:
+      example: "[255, 0, 0]"
+      selector:
+        color_rgb:
+    speed:
+      default: 3
+      example: 3
+      selector:
+        number:
+          min: 0.5
+          max: 10
+          step: 0.5
+          unit_of_measurement: letters/s
+    size:
+      example: 50
+      selector:
+        number:
+          min: 10
+          max: 150
+          unit_of_measurement: "%"

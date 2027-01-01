@@ -1,6 +1,6 @@
 """The lights of LedFx."""
 
-from typing import Any, override
+from typing import Any, Final, override
 
 from homeassistant.components.light import (
     ColorMode,
@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util.color import color_rgb_to_hex, rgb_hex_to_rgb_list
 from homeassistant.util.json import JsonObjectType
 
-from .api import Preset
+from .api import Preset, Virtual
 from .const import DOMAIN
 from .coordinator import LedFxConfigEntry, LedFxCoordinator
 from .entity import LedFxLightEntity, async_follow
@@ -24,6 +24,21 @@ PARALLEL_UPDATES = 0
 
 # The effect that shows a plain color.
 _COLOR_EFFECT = "single_color"
+
+# How messages look. In LedFx's font for them a letter is as wide as it is high, and
+# made for 8 pixels: from this many rows on, half of the height is enough.
+_ROOMY_FROM_ROWS: Final = 16
+# In halves of the matrix's width a second. LedFx takes no more.
+_FASTEST: Final = 3.0
+# LedFx ends a message once it has scrolled past. This is for one that it doesn't draw.
+_SPARE_SECONDS: Final = 5
+
+
+def _size(virtual: Virtual) -> tuple[int, int]:
+    """Return how wide and how high the picture is that somebody sees."""
+    rows = virtual["config"]["rows"]
+    columns = max(1, virtual["pixel_count"] // rows)
+    return (rows, columns) if virtual["config"]["rotate"] % 2 else (columns, rows)
 
 
 async def async_setup_entry(
@@ -222,6 +237,38 @@ class LedFxLight(LedFxLightEntity, LightEntity):
                     settings,
                     restore_after_s=restore_after,
                 )
+        await self.coordinator.async_refresh_virtual(self.virtual_id)
+
+    async def async_show_message(
+        self, message: str, speed: float, color: str | None, size: int | None
+    ) -> None:
+        """Let a text scroll across a matrix once. A light that is off goes on for it.
+
+        The speed is in letters a second, the size in percent of the height.
+        """
+        self.raise_if_all_lights_are_off()
+        if self.virtual["config"]["rows"] < 2:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="not_a_matrix"
+            )
+        text = " ".join(message.split())
+        width, height = _size(self.virtual)
+        if size is None:
+            size = 50 if height >= _ROOMY_FROM_ROWS else 100
+        letter = height * size / 100
+        scroll = min(_FASTEST, speed * letter / (width / 2))
+        config: JsonObjectType = {
+            "text": text,
+            "height_percent": size,
+            "speed_option_1": scroll,
+        }
+        if color is not None:
+            config["text_color"] = color
+        takes = (width + len(text) * letter) / (scroll * width / 2)
+        async with errors_for_people():
+            await self.coordinator.client.show_text(
+                self.virtual_id, config, at_most_s=takes + _SPARE_SECONDS
+            )
         await self.coordinator.async_refresh_virtual(self.virtual_id)
 
     async def async_restore_effect(self) -> None:

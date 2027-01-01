@@ -13,11 +13,6 @@
         "default": "mdi:led-strip-variant"
       }
     },
-    "notify": {
-      "message": {
-        "default": "mdi:message-text"
-      }
-    },
     "number": {
       "brightness": {
         "default": "mdi:brightness-6"
@@ -88,6 +83,9 @@
     },
     "set_effect": {
       "service": "mdi:auto-fix"
+    },
+    "show_message": {
+      "service": "mdi:message-text"
     }
   }
 }

@@ -27,7 +27,7 @@ def state_of(hass: HomeAssistant, entity_id: str) -> State:
 
 
 async def call(hass: HomeAssistant, action: str, entity_id: str, **data: Any) -> None:
-    ours = ("restore_effect", "set_effect")
+    ours = ("restore_effect", "set_effect", "show_message")
     domain = DOMAIN if action in ours else LIGHT_DOMAIN
     await hass.services.async_call(
         domain, action, {"entity_id": entity_id, **data}, blocking=True
@@ -363,4 +363,86 @@ async def test_flash_refuses(
 ) -> None:
     with pytest.raises(probatio.Invalid):
         await flash(hass, SHELF_LIGHT, **wrong)
+    assert ledfx.changes() == []
+
+
+async def show_message(hass: HomeAssistant, message: str, **data: Any) -> None:
+    await call(hass, "show_message", MATRIX_LIGHT, message=message, **data)
+
+
+@pytest.mark.parametrize(
+    ("pixels", "rows", "rotate", "chosen", "percent", "scroll", "seconds"),
+    [
+        # Letters of 8 pixels, 3 of them a second: 24 pixels.
+        (256, 16, 0, {}, 50, 3, (16 + 6 * 8) / 24),
+        (256, 8, 0, {}, 100, 1.5, (32 + 6 * 8) / 24),
+        (256, 32, 1, {}, 100, 1.5, (32 + 6 * 8) / 24),  # the same, hung upright
+        # 16 pixels high and 4 wide: no faster than LedFx can.
+        (64, 16, 0, {}, 50, 3, (4 + 6 * 8) / 6),
+        (256, 8, 0, {"speed": 1, "size": 50}, 50, 0.25, (32 + 6 * 4) / 4),
+    ],
+)
+async def test_message(
+    hass: HomeAssistant,
+    ledfx: FakeLedFx,
+    wait_for: Wait,
+    pixels: int,
+    rows: int,
+    rotate: int,
+    chosen: dict[str, float],
+    percent: int,
+    scroll: float,
+    seconds: float,
+) -> None:
+    """How fast LedFx has to scroll it depends on the shape of the matrix."""
+    matrix = ledfx.virtuals[MATRIX]
+    matrix |= {"pixel_count": pixels, "active": True}
+    matrix["config"] |= {"rows": rows, "rotate": rotate, "max_brightness": 0.2}
+    await ledfx.tell("virtual", MATRIX)
+    await wait_for(
+        lambda: (
+            (light := hass.states.get(MATRIX_LIGHT))
+            and light.attributes.get("brightness") == 51
+        )
+    )
+    await show_message(hass, " Hi\n you ", **chosen)
+    [(method, path, body)] = ledfx.changes()
+    assert (method, path) == ("PUT", f"virtuals/{MATRIX}/effect")
+    assert body
+    # LedFx ends it by itself. This is for when it can't.
+    assert body.pop("restore_after_s") == pytest.approx(seconds + 5)
+    settings = {"text": "Hi you", "height_percent": percent, "speed_option_1": scroll}
+    assert body == {"type": "texter2d", "config": settings, "transition": True}
+
+
+@pytest.mark.parametrize(
+    ("color", "sent"), [("red", "red"), ([255, 128, 0], "#ff8000")]
+)
+async def test_message_in_a_color(
+    hass: HomeAssistant, ledfx: FakeLedFx, color: str | list[int], sent: str
+) -> None:
+    await show_message(hass, "Hi", color=color)
+    [(_, _, body)] = ledfx.changes()
+    assert body
+    assert body["config"]["text_color"] == sent
+
+
+async def test_message_on_a_ledfx_that_can_only_cut(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    ledfx.knows_transition = False
+    await show_message(hass, "Hi")
+    asked, again = (body for _, _, body in ledfx.changes())
+    assert asked
+    assert asked == (again or {}) | {"transition": True}
+    assert ledfx.virtuals[MATRIX]["effect"]["config"]["text"] == "Hi"
+
+
+async def test_only_a_matrix_shows_messages(
+    hass: HomeAssistant, ledfx: FakeLedFx
+) -> None:
+    with pytest.raises(ServiceValidationError):
+        await call(hass, "show_message", SHELF_LIGHT, message="Hi")
+    with pytest.raises(probatio.Invalid):
+        await show_message(hass, " \n")
     assert ledfx.changes() == []

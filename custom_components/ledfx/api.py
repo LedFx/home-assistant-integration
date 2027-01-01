@@ -563,6 +563,24 @@ class LedFxClient:
             body["restore_after_s"] = restore_after_s
         await self._send("PUT", f"api/v2/virtuals/{virtual_id}/effect", body)
 
+    async def show_text(
+        self, virtual_id: str, config: JsonObjectType, *, at_most_s: float
+    ) -> None:
+        """Let a text scroll past once, and then bring back what ran before."""
+        path = f"api/v2/virtuals/{virtual_id}/effect"
+        body: JsonObjectType = {
+            "type": "texter2d",
+            "config": config,
+            "restore_after_s": at_most_s,
+        }
+        try:
+            await self._send("PUT", path, body | {"transition": True})
+        except LedFxRefusedError as error:
+            if error.status != HTTPStatus.UNPROCESSABLE_ENTITY:
+                raise
+            # LedFx 3.0.0rc3 and older don't know transition, and cut.
+            await self._send("PUT", path, body)
+
     async def restore_effect(self, virtual_id: str) -> None:
         """End an effect that was started for a while. Without one, do nothing."""
         await self._send("POST", f"api/v2/virtuals/{virtual_id}/restore-effect")

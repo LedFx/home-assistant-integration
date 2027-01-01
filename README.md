@@ -63,7 +63,6 @@ Each LedFx light (each virtual, in its API) is a device with these entities:
 | Preset | The preset of the running effect |
 | Gradient | The colors of the running effect: one of LedFx's gradients, or one of your own. About two in three effects have one. For the others it's unavailable, and if the colors don't match any gradient, it's unknown |
 | Problem | On when LedFx can't reach the light, such as a WLED without power. Its attributes say why and since when. LedFx only notices while it sends to the light, which can take half a minute, and only for types that answer, such as WLED. For the others it's unknown |
-| Message | Only on a matrix: [scrolls a text across it](#messages-on-a-matrix) |
 
 A light running the Blender effect is one light, with the three effects that it mixes. Choose
 those on LedFx's page: until all three are set, the light stays dark. Save them there as a
@@ -127,6 +126,24 @@ Shows a color for a moment on top of the running effect, which carries on undern
 | `duration` | How many seconds the color stays on, up to 60. If you leave it out, half a second |
 | `fade` | How many seconds the color then takes to fade out, up to 60. If you leave it out, half a second |
 
+### The action `ledfx.show_message`
+
+Scrolls a text across a matrix once. The light then goes back to what it was showing before, or
+turns off if it was off. It only works on a light with more than one row.
+
+| Field | What it does |
+|---|---|
+| `message` | The text. It can have Latin, Greek and Cyrillic letters, but no emoji |
+| `color` | Red, green and blue as `[255, 0, 0]`, or a color that LedFx knows, such as `red`. If you leave it out, white |
+| `speed` | How many letters go by each second, 3 if you leave it out. On a small matrix, LedFx can't go faster than about 3 |
+| `size` | The height of the letters in percent of the matrix, from 10 to 150. If you leave it out, half the height, or all of it if the matrix has fewer than 16 rows |
+
+- The message fades in and out with the light's **Transition** in LedFx. LedFx 3.0.0rc3 and older
+  switch at once.
+- A new message replaces one that's still scrolling.
+- LedFx replaces `{title}`, `{artist}` and `{album}` in a text with the song that's playing.
+- While **All lights** is off, it fails with a message.
+
 Which one to use for a doorbell or an alarm:
 
 | You want | Use |
@@ -134,20 +151,6 @@ Which one to use for a doorbell or an alarm:
 | A short signal on the lights that are on | `ledfx.flash`. Lights that are off stay off, and it doesn't fail even if they all are |
 | A signal on every light, including ones that are off | `ledfx.set_effect` with `restore_after`. A light that was off turns off again |
 | An effect other than a plain color, or longer than a minute | `ledfx.set_effect` with `restore_after` |
-
-### Messages on a matrix
-
-A light with more than one row has the entity **Message**. Send it a text with the action
-`notify.send_message`. The text scrolls across once, then the light goes back to what it was
-showing before, or turns off if it was off.
-
-- A new message replaces one that's still scrolling.
-- It shows Latin, Greek and Cyrillic letters, but no emoji.
-- LedFx replaces `{title}`, `{artist}` and `{album}` in a text with the song that's playing.
-- While **All lights** is off, it fails with a message.
-
-For another font, color or speed, save a preset of the Texter effect in LedFx. Then use
-`ledfx.set_effect` with that preset, your text as `text` in `settings`, and `restore_after`.
 
 ### The same light twice
 
@@ -338,11 +341,12 @@ script:
   dinner:
     alias: Dinner is ready
     sequence:
-      - action: notify.send_message
+      - action: ledfx.show_message
         target:
-          entity_id: notify.matrix_message
+          entity_id: light.matrix
         data:
           message: "Dinner is ready"
+          color: [255, 120, 0]
 ```
 
 Blow fog for two seconds at each drop. Enable **Part of the song** first:
