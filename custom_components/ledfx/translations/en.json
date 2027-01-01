@@ -124,11 +124,6 @@
         "name": "Previous scene"
       }
     },
-    "notify": {
-      "message": {
-        "name": "Message"
-      }
-    },
     "number": {
       "brightness": {
         "name": "Brightness of all lights"
@@ -214,6 +209,9 @@
     },
     "no_effect_runs": {
       "message": "No effect is running on this light. Choose which one to start."
+    },
+    "not_a_matrix": {
+      "message": "This light can't show a message. It needs more than one row of LEDs: set the rows in LedFx."
     },
     "not_understood": {
       "message": "This version of the integration can't read LedFx {version}. Update both. ({reason})"
@@ -320,6 +318,28 @@
         }
       },
       "name": "Set effect"
+    },
+    "show_message": {
+      "description": "Scrolls a text across a matrix once. The light then goes back to what it was showing before.",
+      "fields": {
+        "color": {
+          "description": "The color of the text. If you leave it out, it's white.",
+          "name": "Color"
+        },
+        "message": {
+          "description": "The text. It can't show emoji.",
+          "name": "Message"
+        },
+        "size": {
+          "description": "The height of the letters, compared to the matrix. If you leave it out, they're half as high as the matrix, or as high if it has fewer than 16 rows.",
+          "name": "Size"
+        },
+        "speed": {
+          "description": "How many letters go by each second. On a small matrix, LedFx can't go faster than about 3.",
+          "name": "Speed"
+        }
+      },
+      "name": "Show message"
     }
   },
   "title": "LedFx"

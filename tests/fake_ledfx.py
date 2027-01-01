@@ -134,6 +134,7 @@ class FakeLedFx:
             "silence_scene": {"enabled": False},
         }
         self.song_part: str | None = None
+        self.knows_transition = True  # since 3.0.0rc4
         self.song_part_followers: dict[str, int] = {}  # what they called it, by client
         self.gradients = [
             {"id": "grd_0000000002", "name": "Dancefloor", "value": "red, blue"},
@@ -357,6 +358,12 @@ class FakeLedFx:
                 virtual["active"] = body.get("active", virtual["active"])
                 return web.json_response(virtual)
             case "PUT", ["virtuals", virtual_id, "effect"]:
+                if "transition" in body and not self.knows_transition:
+                    return web.json_response(
+                        {"detail": "Extra inputs are not permitted"},
+                        status=422,
+                        content_type="application/problem+json",
+                    )
                 self._start(virtual_id, body["type"], body.get("config", {}))
                 return web.json_response({})
             case "PATCH", ["virtuals", virtual_id, "effect"]:

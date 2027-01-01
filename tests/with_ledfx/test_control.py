@@ -176,7 +176,7 @@ async def test_messages(
         return light.state == STATE_ON and light.attributes["effect"] == name
 
     async def send(message: str) -> None:
-        await act(hass, "notify.send_message", "notify.matrix_message", message=message)
+        await act(hass, f"{DOMAIN}.show_message", MATRIX, message=message)
         assert shows_effect("Texter")
         effect = (await ledfx.light(lights.matrix))["effect"]
         assert effect["config"]["text"] == message
